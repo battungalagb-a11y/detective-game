@@ -7,8 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:cases": "tsx scripts/check-cases.ts",
-    "prebuild": "tsx scripts/check-cases.ts"
+    "check:cases": "tsx scripts/build-cases.ts",
+    "prebuild": "tsx scripts/build-cases.ts",
+    "postbuild": "tsx scripts/check-bundle.ts",
+    "check:bundle": "tsx scripts/check-bundle.ts",
+    "predev": "tsx scripts/build-cases.ts",
+    "prelint": "tsx scripts/build-cases.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

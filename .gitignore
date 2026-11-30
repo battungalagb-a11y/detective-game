@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Загвар файл (жинхэнэ түлхүүргүй) — GitHub-д орох ёстой
 !.env.local.example
+
+# Хэргийн файлуудаас автоматаар үүсдэг
+/src/lib/cases/data.generated.ts

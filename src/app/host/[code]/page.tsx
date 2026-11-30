@@ -2,23 +2,34 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { ClueList, type Clue } from "@/components/ClueList";
 import { PlayerList } from "@/components/PlayerList";
+import { Results } from "@/components/Results";
+import { Timer } from "@/components/Timer";
 import { Button, Card, LinkButton, Notice } from "@/components/ui";
-import { api, normalizeCode, readStored, storageKeys } from "@/lib/room";
+import { api, normalizeCode, readStored, storageKeys, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type HostData = {
-  room: { roomId: string; code: string; status: string; minPlayers: number; maxPlayers: number };
+  serverNow: number;
+  room: {
+    roomId: string; code: string; status: RoomStatus; stage: number;
+    minPlayers: number; maxPlayers: number; timerEndsAt: string | null;
+  };
   caseTitle: string;
   characters: { id: string; name: string }[];
+  publicView: { intro: string; stage: { index: number; title: string; total: number }; clues: Clue[] } | null;
 };
 
-// Хостын өрөө: QR код, 4 үсэгтэй код, нэгдсэн тоглогчид (бодит цагт)
+const TIMER_PRESETS = [3, 5, 10];
+
+// Хостын (нийтийн) дэлгэц: QR → шат удирдах, цаг хэмжигч → санал хураалт → тайлал
 export default function HostRoomPage() {
   const code = normalizeCode(useParams<{ code: string }>().code);
   const [data, setData] = useState<HostData | null>(null);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [origin, setOrigin] = useState("");
   const players = usePlayers(data?.room.roomId ?? null);
 
@@ -26,7 +37,10 @@ export default function HostRoomPage() {
     const token = readStored(storageKeys.host(code));
     if (!token) return setError("Энэ төхөөрөмж энэ өрөөний хост биш байна.");
     try {
-      setData(await api<HostData>(`/api/rooms/${code}/host`, { headers: { "x-host-token": token } }));
+      const d = await api<HostData>(`/api/rooms/${code}/host`, { headers: { "x-host-token": token } });
+      setOffset(d.serverNow - Date.now());
+      setData(d);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -39,16 +53,17 @@ export default function HostRoomPage() {
   useRoomChanges(data?.room.roomId ?? null, load);
   useOnResume(load);
 
-  const start = async () => {
-    setStarting(true);
+  const act = async (path: string, body?: unknown, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy(true);
     try {
       const token = readStored(storageKeys.host(code)) ?? "";
-      await api(`/api/rooms/${code}/start`, { method: "POST", headers: { "x-host-token": token } });
+      await api(`/api/rooms/${code}/${path}`, { method: "POST", body, headers: { "x-host-token": token } });
       await load();
     } catch (e) {
       setError((e as Error).message);
     }
-    setStarting(false);
+    setBusy(false);
   };
 
   if (error && !data) {
@@ -61,47 +76,133 @@ export default function HostRoomPage() {
   }
   if (!data) return <p className="m-auto text-muted">Ачаалж байна…</p>;
 
-  const { room } = data;
+  const { room, publicView } = data;
   const names = Object.fromEntries(data.characters.map((c) => [c.id, c.name]));
   const enough = players.length >= room.minPlayers;
   const range = room.minPlayers === room.maxPlayers ? `${room.minPlayers}` : `${room.minPlayers}–${room.maxPlayers}`;
+  const voted = players.filter((p) => p.has_voted).length;
+  const isLastStage = publicView ? publicView.stage.index + 1 >= publicView.stage.total : false;
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-center text-sm text-muted">{data.caseTitle}</p>
+      <p className="text-center text-sm text-muted">{data.caseTitle} · {room.code}</p>
+      {error && <Notice>{error}</Notice>}
 
+      {/* ---------- Лобби ---------- */}
       {room.status === "lobby" && (
-        <Card className="flex flex-col items-center gap-4 text-center">
-          <p className="text-sm text-muted">Утсаараа уншуулж нэгдээрэй</p>
-          <div className="rounded-2xl bg-white p-4">
-            {origin && <QRCodeSVG value={`${origin}/join/${room.code}`} size={220} />}
-          </div>
-          <div>
-            <p className="text-sm text-muted">Өрөөний код</p>
-            <p className="text-5xl font-bold tracking-[0.3em] text-accent">{room.code}</p>
-          </div>
-        </Card>
+        <>
+          <Card className="flex flex-col items-center gap-4 text-center">
+            <p className="text-sm text-muted">Утсаараа уншуулж нэгдээрэй</p>
+            <div className="rounded-2xl bg-white p-4">
+              {origin && <QRCodeSVG value={`${origin}/join/${room.code}`} size={220} />}
+            </div>
+            <div>
+              <p className="text-sm text-muted">Өрөөний код</p>
+              <p className="text-5xl font-bold tracking-[0.3em] text-accent">{room.code}</p>
+            </div>
+          </Card>
+          <Card>
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="font-semibold">Тоглогчид</h2>
+              <span className={`text-sm ${enough ? "text-accent" : "text-muted"}`}>{players.length} / {range}</span>
+            </div>
+            <PlayerList players={players} />
+          </Card>
+          <Button onClick={() => act("start")} disabled={!enough || busy}>
+            {busy ? "Эхлүүлж байна…" : enough ? "Тоглоом эхлүүлэх" : `Дор хаяж ${room.minPlayers} тоглогч хэрэгтэй`}
+          </Button>
+        </>
       )}
 
-      <Card>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="font-semibold">Тоглогчид</h2>
-          <span className={`text-sm ${enough ? "text-accent" : "text-muted"}`}>
-            {players.length} / {range}
-          </span>
-        </div>
-        <PlayerList players={players} characterNames={names} />
-      </Card>
-
-      {room.status === "lobby" ? (
+      {/* ---------- Шатууд ---------- */}
+      {room.status === "playing" && publicView && (
         <>
-          <Button onClick={start} disabled={!enough || starting}>
-            {starting ? "Эхлүүлж байна…" : enough ? "Тоглоом эхлүүлэх" : `Дор хаяж ${room.minPlayers} тоглогч хэрэгтэй`}
+          <Card className="text-center">
+            <p className="text-sm text-muted">Шат {publicView.stage.index + 1} / {publicView.stage.total}</p>
+            <h1 className="mt-1 text-2xl font-bold">{publicView.stage.title}</h1>
+          </Card>
+
+          <Card className="flex flex-col gap-4">
+            <h2 className="font-semibold">Хэлэлцүүлэг</h2>
+            {room.timerEndsAt ? (
+              <>
+                <Timer endsAt={room.timerEndsAt} offset={offset} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" disabled={busy} onClick={() => {
+                    const left = Math.max(0, new Date(room.timerEndsAt!).getTime() - (Date.now() + offset));
+                    act("timer", { seconds: Math.ceil(left / 1000) + 60 });
+                  }}>+1 мин</Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => act("timer", { seconds: 0 })}>Зогсоох</Button>
+                </div>
+              </>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {TIMER_PRESETS.map((m) => (
+                  <Button key={m} variant="secondary" disabled={busy} onClick={() => act("timer", { seconds: m * 60 })}>
+                    {m} мин
+                  </Button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 font-semibold">Нийтийн сэжүүр</h2>
+            <ClueList clues={publicView.clues} currentStage={publicView.stage.index} />
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 font-semibold">Тоглогчид</h2>
+            <PlayerList players={players} characterNames={names} />
+          </Card>
+
+          <Button
+            disabled={busy}
+            onClick={() =>
+              act("advance", undefined, isLastStage
+                ? "Санал хураалтыг эхлүүлэх үү? Дахин шат руу буцах боломжгүй."
+                : "Дараагийн шат руу шилжих үү? Бүх утсан дээр шинэ сэжүүр гарна.")
+            }
+          >
+            {isLastStage ? "🗳 Санал хураалт эхлүүлэх" : "Дараагийн шат →"}
           </Button>
-          {error && <Notice>{error}</Notice>}
         </>
-      ) : (
-        <Notice>Тоглоом эхэллээ! Тоглогч бүр утсан дээрээ өөрийн дүрийг харж байна.</Notice>
+      )}
+
+      {/* ---------- Санал хураалт ---------- */}
+      {room.status === "voting" && (
+        <>
+          <Card className="text-center">
+            <p className="text-4xl">🗳</p>
+            <h1 className="mt-2 text-2xl font-bold">Санал хураалт</h1>
+            <p className="mt-1 text-muted">Хүн бүр утсаараа нууцаар санал өгч байна</p>
+            <p className="mt-4 text-5xl font-bold tabular-nums text-accent">{voted} / {players.length}</p>
+          </Card>
+          <Card>
+            <ul className="space-y-2">
+              {players.map((p) => (
+                <li key={p.id} className="flex items-center justify-between rounded-xl bg-background px-4 py-3">
+                  <span>{p.name}</span>
+                  <span className={p.has_voted ? "text-green-400" : "text-muted"}>
+                    {p.has_voted ? "✓ Өгсөн" : "Хүлээж байна…"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Button variant="secondary" disabled={busy}
+            onClick={() => act("finish", undefined, "Санал өгөөгүй хүмүүсийг хүлээхгүйгээр дүнг гаргах уу?")}>
+            Санал хураалтыг хаах
+          </Button>
+        </>
+      )}
+
+      {/* ---------- Тайлал ---------- */}
+      {room.status === "finished" && (
+        <>
+          <Results code={room.code} />
+          <LinkButton href="/host" variant="secondary">Шинэ тоглоом</LinkButton>
+        </>
       )}
     </div>
   );

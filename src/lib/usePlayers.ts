@@ -31,7 +31,7 @@ export function usePlayers(roomId: string | null) {
     const load = async () => {
       const { data } = await supabase
         .from("players")
-        .select("id, room_id, name, character_id, joined_at")
+        .select("id, room_id, name, character_id, has_voted, joined_at")
         .eq("room_id", roomId)
         .order("joined_at");
       if (active && data) setPlayers(data as Player[]);

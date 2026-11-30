@@ -1,24 +1,33 @@
 import { handle, requirePlayer } from "@/lib/api";
-import { getPlayableCharacters, getPrivateView, getPublicView } from "@/lib/cases/server";
+import { getPrivateView, getPublicView, getSuspects } from "@/lib/cases/server";
 
 type Ctx = { params: Promise<{ code: string }> };
 
-// Тоглогчийн утас: "би хэн бэ" + (тоглоом эхэлсэн бол) зөвхөн өөрийн дүрийн мэдээлэл
+// Тоглогчийн утас: "би хэн бэ" + зөвхөн ӨӨРИЙН дүрийн мэдээлэл + нийтийн сэжүүр (одоогийн шат хүртэл)
 export async function GET(req: Request, { params }: Ctx) {
   return handle(async () => {
     const me = await requirePlayer(req, (await params).code);
     const base = {
+      serverNow: Date.now(),
       player: { id: me.playerId, name: me.name },
-      room: { id: me.roomId, code: me.code, status: me.status, stage: me.stage },
+      room: { id: me.roomId, code: me.code, status: me.status, stage: me.stage, timerEndsAt: me.timerEndsAt },
     };
     if (me.status === "lobby" || !me.characterId) return base;
 
-    const [publicView, privateView, characters] = await Promise.all([
+    const [publicView, privateView] = await Promise.all([
       getPublicView(me.caseId, me.stage),
       getPrivateView(me.caseId, me.characterId, me.stage),
-      getPlayableCharacters(me.caseId),
     ]);
-    const character = characters.find((c) => c.id === me.characterId)!;
-    return { ...base, character, notes: privateView.notes, publicView };
+    return {
+      ...base,
+      character: privateView.character,
+      notes: privateView.notes,
+      publicView,
+      vote: {
+        hasVoted: me.hasVoted,
+        myVote: me.myVote,
+        suspects: me.status === "voting" ? await getSuspects(me.caseId) : [],
+      },
+    };
   });
 }

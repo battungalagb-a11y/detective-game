@@ -1,0 +1,8 @@
+# Netlify тохиргоо. Next.js-ийг Netlify автоматаар таньж, серверийн хэсгийг функц болгон ажиллуулна.
+# Нууц түлхүүрийг ЭНД БИЧИХГҮЙ — Netlify → Site configuration → Environment variables хэсэгт оруулна.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

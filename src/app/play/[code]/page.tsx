@@ -1,24 +1,27 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Badge, ClueList, type Clue } from "@/components/ClueList";
 import { PlayerList } from "@/components/PlayerList";
-import { Card, Notice } from "@/components/ui";
-import { api, ApiFailure, normalizeCode, readStored, storageKeys, writeStored } from "@/lib/room";
+import { Results } from "@/components/Results";
+import { Timer } from "@/components/Timer";
+import { Button, Card, Notice } from "@/components/ui";
+import { api, ApiFailure, normalizeCode, readStored, storageKeys, writeStored, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type Me = {
+  serverNow: number;
   player: { id: string; name: string };
-  room: { id: string; code: string; status: string; stage: number };
+  room: { id: string; code: string; status: RoomStatus; stage: number; timerEndsAt: string | null };
   character?: { id: string; name: string; publicDescription: string };
-  notes?: { stageTitle: string; text: string }[];
+  notes?: { stageIndex: number; stageTitle: string; text: string }[];
   publicView?: {
-    title: string;
     intro: string;
     stage: { index: number; title: string; total: number };
     characters: { id: string; name: string }[];
-    clues: { id: string; title: string; text: string; stageTitle: string }[];
-    npcStatements: { characterId: string; name: string; text: string; stageTitle: string }[];
+    clues: Clue[];
   };
+  vote?: { hasVoted: boolean; myVote: string | null; suspects: { id: string; name: string }[] };
 };
 
 // Тоглогчийн утас. Нууц түлхүүрээр серверээс ЗӨВХӨН өөрийн дүрийн мэдээллийг авна.
@@ -26,14 +29,24 @@ export default function PlayPage() {
   const code = normalizeCode(useParams<{ code: string }>().code);
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"mine" | "clues">("mine");
+  const [choice, setChoice] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const players = usePlayers(me?.room.id ?? null);
 
   const load = useCallback(async () => {
     const token = readStored(storageKeys.player(code));
     if (!token) return router.replace(`/join/${code}`);
     try {
-      setMe(await api<Me>(`/api/rooms/${code}/me`, { headers: { "x-player-token": token } }));
+      const d = await api<Me>(`/api/rooms/${code}/me`, { headers: { "x-player-token": token } });
+      setOffset(d.serverNow - Date.now());
+      setMe((prev) => {
+        // Шинэ шат нээгдэхэд сэжүүр рүү автоматаар шилжинэ
+        if (prev && d.room.stage !== prev.room.stage) setTab("clues");
+        return d;
+      });
       setError(null);
     } catch (e) {
       if (e instanceof ApiFailure && e.status === 401) {
@@ -50,54 +63,162 @@ export default function PlayPage() {
   useRoomChanges(me?.room.id ?? null, load);
   useOnResume(load);
 
+  const sendVote = async () => {
+    if (!choice) return;
+    setSending(true);
+    try {
+      const token = readStored(storageKeys.player(code)) ?? "";
+      await api(`/api/rooms/${code}/vote`, { method: "POST", body: { suspectId: choice }, headers: { "x-player-token": token } });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSending(false);
+  };
+
   if (!me) return error ? <Notice>{error}</Notice> : <p className="m-auto text-muted">Ачаалж байна…</p>;
 
+  const { room } = me;
   const names = Object.fromEntries((me.publicView?.characters ?? []).map((c) => [c.id, c.name]));
+  const header = (
+    <div className="flex items-center justify-between text-sm text-muted">
+      <span>{room.code} · {me.player.name}</span>
+      {room.status === "playing" && <Timer endsAt={room.timerEndsAt} offset={offset} size="sm" />}
+    </div>
+  );
 
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="text-center">
-        <p className="text-sm text-muted">Өрөө {me.room.code} · {me.player.name}</p>
-      </div>
-
-      {me.room.status === "lobby" || !me.character ? (
+  // ---------- Лобби ----------
+  if (room.status === "lobby" || !me.character || !me.publicView) {
+    return (
+      <div className="flex flex-col gap-5">
+        {header}
         <Card className="text-center">
           <div className="mx-auto mb-3 h-3 w-3 animate-pulse rounded-full bg-accent" />
           <p>Хост тоглоомыг эхлүүлэхийг хүлээж байна…</p>
         </Card>
-      ) : (
-        <>
-          <Card className="border-accent/60">
-            <p className="text-xs uppercase tracking-widest text-accent">Таны дүр</p>
-            <h1 className="mt-1 text-2xl font-bold">{me.character.name}</h1>
-            <p className="mt-2 text-muted">{me.character.publicDescription}</p>
+        <Card>
+          <h2 className="mb-3 font-semibold">Тоглогчид ({players.length})</h2>
+          <PlayerList players={players} meId={me.player.id} />
+        </Card>
+      </div>
+    );
+  }
+
+  // ---------- Тайлал ----------
+  if (room.status === "finished") {
+    return (
+      <div className="flex flex-col gap-5">
+        {header}
+        <Results code={room.code} myVote={me.vote?.myVote ?? null} />
+      </div>
+    );
+  }
+
+  // ---------- Санал хураалт ----------
+  if (room.status === "voting") {
+    const voted = players.filter((p) => p.has_voted).length;
+    if (me.vote?.hasVoted) {
+      const mine = me.vote.suspects.find((s) => s.id === me.vote!.myVote);
+      return (
+        <div className="flex flex-col gap-5">
+          {header}
+          <Card className="text-center">
+            <p className="text-4xl">✅</p>
+            <p className="mt-2 text-lg font-semibold">Таны санал хүлээн авлаа</p>
+            {mine && <p className="mt-1 text-muted">Та {mine.name}-г сонгосон</p>}
+            <p className="mt-4 text-muted">Бусдыг хүлээж байна… {voted} / {players.length}</p>
           </Card>
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-5">
+        {header}
+        <Card className="text-center">
+          <p className="text-4xl">🗳</p>
+          <h1 className="mt-2 text-2xl font-bold">Гэмт этгээд хэн бэ?</h1>
+          <p className="mt-1 text-sm text-muted">Таны санал нууц. Хэн хэнийг сонгосныг хэн ч харахгүй.</p>
+        </Card>
+        <ul className="space-y-2" role="radiogroup">
+          {me.vote?.suspects.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={choice === s.id}
+                onClick={() => setChoice(s.id)}
+                className={`flex h-14 w-full items-center justify-between rounded-2xl border px-4 text-lg ${
+                  choice === s.id ? "border-accent bg-accent/10" : "border-border bg-surface"
+                }`}
+              >
+                {s.name}
+                {s.id === me.character!.id && <span className="text-xs text-muted">(та)</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button onClick={sendVote} disabled={!choice || sending}>
+          {sending ? "Илгээж байна…" : "Санал өгөх"}
+        </Button>
+        {error && <Notice>{error}</Notice>}
+      </div>
+    );
+  }
 
-          {me.notes && me.notes.length > 0 && (
-            <Card>
-              <h2 className="mb-3 font-semibold">🔒 Зөвхөн танд</h2>
-              <ul className="space-y-3">
-                {me.notes.map((n, i) => (
-                  <li key={i} className="rounded-xl bg-background p-3">
-                    <p className="text-xs text-muted">{n.stageTitle}</p>
-                    <p className="mt-1 leading-relaxed">{n.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+  // ---------- Шатууд ----------
+  const pv = me.publicView;
+  return (
+    <div className="flex flex-col gap-4">
+      {header}
+      <Card className="border-accent/60">
+        <p className="text-xs uppercase tracking-widest text-accent">Таны дүр</p>
+        <h1 className="mt-1 text-2xl font-bold">{me.character.name}</h1>
+        <p className="mt-1 text-sm text-muted">{me.character.publicDescription}</p>
+        <p className="mt-3 text-sm">Шат {pv.stage.index + 1} / {pv.stage.total}: <b>{pv.stage.title}</b></p>
+      </Card>
 
-          {me.publicView && (
-            <Card>
-              <h2 className="font-semibold">{me.publicView.stage.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{me.publicView.intro}</p>
-            </Card>
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1" role="tablist">
+        {([["mine", "🔒 Миний нууц"], ["clues", `🔎 Сэжүүр (${pv.clues.length})`]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`h-11 rounded-xl text-sm font-semibold ${tab === k ? "bg-accent text-black" : "text-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "mine" ? (
+        <Card>
+          <p className="mb-3 text-xs text-muted">Үүнийг зөвхөн та харж байна.</p>
+          {me.notes && me.notes.length > 0 ? (
+            <ul className="space-y-3">
+              {[...me.notes].reverse().map((n) => (
+                <li key={n.stageIndex} className="rounded-xl bg-background p-3">
+                  <p className="flex items-center gap-2 text-xs text-muted">
+                    {n.stageTitle}
+                    {n.stageIndex === pv.stage.index && <Badge>Шинэ</Badge>}
+                  </p>
+                  <p className="mt-1 leading-relaxed">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted">Энэ шатанд танд хувийн мэдээлэл алга.</p>
           )}
-        </>
+        </Card>
+      ) : (
+        <Card>
+          {pv.stage.index === 0 && <p className="mb-4 text-sm leading-relaxed text-muted">{pv.intro}</p>}
+          <ClueList clues={pv.clues} currentStage={pv.stage.index} />
+        </Card>
       )}
 
       <Card>
-        <h2 className="mb-3 font-semibold">Тоглогчид ({players.length})</h2>
+        <h2 className="mb-3 font-semibold">Тоглогчид</h2>
         <PlayerList players={players} meId={me.player.id} characterNames={names} />
       </Card>
     </div>

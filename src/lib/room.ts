@@ -1,13 +1,14 @@
 // Өрөө, тоглогчийн мэдээллийн бүтэц болон туслах функцууд
 // (хөтөч болон сервер хоёулаа ашиглана — нууц зүйл энд байхгүй)
 
-export type RoomStatus = "lobby" | "playing" | "finished";
+export type RoomStatus = "lobby" | "playing" | "voting" | "finished";
 
 export type Player = {
   id: string;
   room_id: string;
   name: string;
   character_id: string | null;
+  has_voted: boolean;
   joined_at: string;
 };
 

@@ -3,14 +3,17 @@ import { NextResponse } from "next/server";
 import { ApiError, rpc } from "@/lib/supabase/server";
 import { normalizeCode } from "@/lib/room";
 
+export type RoomStatus = "lobby" | "playing" | "voting" | "finished";
+
 export type HostRoom = {
   roomId: string;
   code: string;
-  status: "lobby" | "playing" | "finished";
+  status: RoomStatus;
   stage: number;
   caseId: string;
   minPlayers: number;
   maxPlayers: number;
+  timerEndsAt: string | null;
 };
 
 export type PlayerSession = {
@@ -19,9 +22,12 @@ export type PlayerSession = {
   characterId: string | null;
   roomId: string;
   code: string;
-  status: "lobby" | "playing" | "finished";
+  status: RoomStatus;
   stage: number;
   caseId: string;
+  timerEndsAt: string | null;
+  hasVoted: boolean;
+  myVote: string | null;
 };
 
 // API маршрут бүрийг алдааг барьдаг ороодоор ороож, JSON хариу буцаана
