@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🕵️ Мөрдөгч — олон утсаар тоглох тоглоом
 
-## Getting Started
+Хост өрөө нээж QR код харуулна, тоглогчид утсаараа уншуулж нэгдэнэ.
 
-First, run the development server:
+## Хавтасны бүтэц
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+detective-game/
+├── src/
+│   ├── app/                  ← Хуудсууд (хавтас бүр = нэг хаяг)
+│   │   ├── page.tsx          ← Нүүр:  /            (өрөө нээх / кодоор нэгдэх)
+│   │   ├── host/page.tsx     ← Хост:  /host        (QR код + тоглогчид)
+│   │   ├── join/[code]/      ← Нэгдэх: /join/ABCD  (нэрээ оруулах)
+│   │   ├── play/[code]/      ← Тоглогч: /play/ABCD (хүлээлгийн өрөө)
+│   │   ├── layout.tsx        ← Бүх хуудсын нийтлэг хүрээ
+│   │   └── globals.css       ← Өнгө, загвар
+│   ├── components/           ← Дахин ашиглагдах хэсгүүд (товч, карт, тоглогчийн жагсаалт)
+│   └── lib/
+│       ├── supabase/client.ts← Supabase-тай холбогдох хэсэг
+│       ├── room.ts           ← Өрөөний код үүсгэх гэх мэт туслах функцууд
+│       └── usePlayers.ts     ← Тоглогчдыг шууд (realtime) шинэчлэх
+├── supabase/schema.sql       ← Өгөгдлийн сангийн хүснэгтүүд
+└── .env.local.example        ← Нууц түлхүүрийн загвар
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Ажиллуулах алхмууд
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Компьютерт бэлтгэх
+[Node.js](https://nodejs.org) (LTS хувилбар) суулгана. Дараа нь энэ хавтсанд терминал нээгээд:
+```bash
+npm install
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Supabase холбох
+1. [supabase.com](https://supabase.com) дээр бүртгүүлээд **New project** үүсгэнэ.
+2. Зүүн цэсний **SQL Editor** → `supabase/schema.sql` файлын бүх текстийг хуулж тавиад **Run** дарна.
+3. **Project Settings → API** хэсгээс `Project URL` болон `anon public` түлхүүрийг хуулна.
+4. `.env.local.example` файлыг хуулж `.env.local` нэртэй болгоод, дээрх хоёр утгыг оруулна.
 
-## Learn More
+### 3. Асаах
+```bash
+npm run dev
+```
+Хөтчөөр http://localhost:3000 нээнэ.
 
-To learn more about Next.js, take a look at the following resources:
+> **Утсаар туршихдаа:** утас, компьютер хоёр нэг Wi-Fi-д байх ёстой. QR код `localhost`
+> хаяг заадаг тул утас уншиж чадахгүй. Хамгийн хялбар нь Vercel-д байршуулах (4-р алхам).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 4. Интернэтэд байршуулах (Vercel)
+Кодоо GitHub-д оруулаад [vercel.com](https://vercel.com) дээр импортлоно. Тохиргооны
+**Environment Variables** хэсэгт `.env.local`-ийн хоёр утгыг нэмнэ.

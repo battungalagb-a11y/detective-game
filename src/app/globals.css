@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
+/* Тоглоомын үндсэн өнгөнүүд — энд өөрчилбөл бүх хуудсанд нөлөөлнө */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0f1115;
+  --surface: #181b22;
+  --border: #2a2f3a;
+  --foreground: #eceef2;
+  --muted: #9097a6;
+  --accent: #e0b04f; /* мөрдөгчийн алтан шар */
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
 }
