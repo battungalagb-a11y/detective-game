@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Загвар файл (жинхэнэ түлхүүргүй) — GitHub-д орох ёстой
+!.env.local.example
