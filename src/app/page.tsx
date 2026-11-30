@@ -32,7 +32,7 @@ export default function Home() {
           onSubmit={(e) => {
             e.preventDefault();
             const c = normalizeCode(code);
-            if (c) router.push(`/join/${c}`);
+            if (c.length === 4) router.push(`/join/${c}`);
           }}
         >
           <label htmlFor="code" className="block text-sm text-muted">
@@ -41,14 +41,14 @@ export default function Home() {
           <input
             id="code"
             value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onChange={(e) => setCode(normalizeCode(e.target.value))}
             placeholder="ABCD"
-            maxLength={6}
+            maxLength={4}
             autoCapitalize="characters"
             autoComplete="off"
             className="h-14 w-full rounded-2xl border border-border bg-background text-center text-2xl font-bold tracking-[0.4em] outline-none focus:border-accent"
           />
-          <Button type="submit" variant="secondary" disabled={!code.trim()}>
+          <Button type="submit" variant="secondary" disabled={code.length !== 4}>
             Нэгдэх
           </Button>
         </form>

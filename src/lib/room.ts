@@ -1,46 +1,64 @@
 // Өрөө, тоглогчийн мэдээллийн бүтэц болон туслах функцууд
+// (хөтөч болон сервер хоёулаа ашиглана — нууц зүйл энд байхгүй)
 
 export type RoomStatus = "lobby" | "playing" | "finished";
-
-export type Room = {
-  id: string;
-  code: string;
-  status: RoomStatus;
-  created_at: string;
-};
 
 export type Player = {
   id: string;
   room_id: string;
   name: string;
+  character_id: string | null;
   joined_at: string;
 };
 
-// Андуурагдахааргүй үсгүүд (0/O, 1/I хасагдсан)
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const CODE_LENGTH = 4;
 
-export function generateRoomCode(length = 4) {
-  let code = "";
-  for (let i = 0; i < length; i++) {
-    code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-  }
-  return code;
-}
-
+// Өрөөний код зөвхөн 4 латин том үсэг
 export function normalizeCode(code: string) {
-  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return code.trim().toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH);
 }
 
-// Утас тус бүр "би хэн бэ" гэдгээ санахад хэрэглэнэ
+// Утас бүр "би хэн бэ" гэдгээ санах нууц түлхүүрүүд (утас унтраад ассан ч хадгалагдана)
 export const storageKeys = {
-  hostRoom: "detective.hostRoomId",
+  host: (code: string) => `detective.host.${code}`,
   player: (code: string) => `detective.player.${code}`,
 };
 
-export function safeStorage() {
+export function readStored(key: string) {
   try {
-    return window.localStorage;
+    return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+export function writeStored(key: string, value: string | null) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    /* хувийн горимд хадгалах боломжгүй байж болно */
+  }
+}
+
+// Серверийн API дуудах жижиг туслах: алдааг монгол мессежээр буцаана
+export async function api<T>(
+  url: string,
+  init: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<T> {
+  const res = await fetch(url, {
+    method: init.method ?? "GET",
+    headers: { "content-type": "application/json", ...init.headers },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiFailure(data.error ?? "Алдаа гарлаа.", res.status);
+  return data as T;
+}
+
+export class ApiFailure extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
   }
 }
