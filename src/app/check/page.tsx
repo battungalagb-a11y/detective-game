@@ -31,18 +31,22 @@ export default function CheckPage() {
     const blocked = (res: { error: unknown; data: unknown }) =>
       Boolean(res.error) || (Array.isArray(res.data) && res.data.length === 0) || res.data === null;
 
+    let step = "Эхлэл";
     try {
       const sb = getSupabase();
 
       // --- Бэлтгэл: тест өрөө ---
+      step = "Хэргийн жагсаалт авах";
       const cases = await api<{ id: string; minPlayers: number; stageCount: number }[]>("/api/cases");
       const c = [...cases].sort((a, b) => a.minPlayers - b.minPlayers)[0];
       if (!c) throw new Error("Хэрэг алга");
+      step = "Тест өрөө нээх";
       const { code, hostToken } = await api<{ code: string; hostToken: string }>("/api/rooms", {
         method: "POST", body: { caseId: c.id },
       });
       const host = { "x-host-token": hostToken };
       const tokens: string[] = [];
+      step = "Туршилтын тоглогч нэгдэх";
       for (let i = 1; i <= c.minPlayers; i++) {
         const { token } = await api<{ token: string }>(`/api/rooms/${code}/join`, {
           method: "POST", body: { name: `Шалгагч ${i}` },
@@ -50,9 +54,12 @@ export default function CheckPage() {
         tokens.push(token);
       }
       const me = (t: string) => api<Me & { room: { id: string } }>(`/api/rooms/${code}/me`, { headers: { "x-player-token": t } });
+      step = "Тоглогчийг таних";
       const roomId = (await me(tokens[0])).room.id;
+      step = "Тоглоом эхлүүлэх";
       await api(`/api/rooms/${code}/start`, { method: "POST", headers: host });
 
+      step = "Халдлагын шалгалтууд";
       // --- 1. Өгөгдлийн сан руу шууд халдах ---
       check("Нууц түлхүүрүүдийг унших", blocked(await sb.from("player_secrets").select("*")), "player_secrets");
       check("Хостын түлхүүрийг унших", blocked(await sb.from("room_secrets").select("*")), "room_secrets");
@@ -102,6 +109,7 @@ export default function CheckPage() {
       const inBundle = secretBits.some((t) => code_.includes(t)) || fieldNames.some((f) => code_.includes(f));
       check("Хөтчийн JS кодонд хэргийн нууц алга", !inBundle, `${scripts.length} файл шалгав`);
 
+      step = "Санал хураалтын шалгалт";
       // --- 5. Санал хураалтын нууц ---
       for (let s = 0; s < c.stageCount; s++) await api(`/api/rooms/${code}/advance`, { method: "POST", headers: host });
       const later = await me(tokens[0]);
@@ -117,7 +125,7 @@ export default function CheckPage() {
       const final = await fetch(`/api/rooms/${code}/results`);
       check("Бүгд санал өгмөгц тайлал нээгдэнэ", final.status === 200, `HTTP ${final.status}`);
     } catch (e) {
-      setFatal((e as Error).message);
+      setFatal(`[${step}] ${(e as Error).message}`);
     }
     setRunning(false);
   };

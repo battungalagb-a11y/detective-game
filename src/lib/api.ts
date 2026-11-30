@@ -37,7 +37,8 @@ export async function handle(fn: () => Promise<unknown>) {
   } catch (e) {
     if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
     console.error(e);
-    return NextResponse.json({ error: "Серверийн алдаа гарлаа." }, { status: 500 });
+    const why = e instanceof Error ? e.message.slice(0, 160) : String(e);
+    return NextResponse.json({ error: `Серверийн алдаа: ${why}` }, { status: 500 });
   }
 }
 
