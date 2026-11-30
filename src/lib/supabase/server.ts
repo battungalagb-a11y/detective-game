@@ -28,7 +28,7 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
     if (error.code === "PGRST202")
       throw new ApiError("Өгөгдлийн сан шинэчлэгдээгүй байна. supabase/002 файлыг ажиллуулна уу.", 500);
     // Оношлоход туслах: өгөгдлийн сангийн алдааны код ба товч тайлбар
-    const why = `${error.code ?? "?"}: ${error.message ?? ""}`.slice(0, 160);
+    const why = `${error.code ?? ""} ${error.message ?? ""} ${error.details ?? ""}`.trim().slice(0, 220);
     throw new ApiError(`Өгөгдлийн сангийн алдаа (${fn}) — ${why}`, 500);
   }
   return data as T;

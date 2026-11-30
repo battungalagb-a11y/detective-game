@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Card, Notice } from "@/components/ui";
 import { api } from "@/lib/room";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { SUPABASE_URL } from "@/lib/supabase/env";
 
 // Нууцын шалгалт: "сонирхогч тоглогч" хөтчөөсөө хийж чадах бүх зүйлийг туршина.
 // Тест өрөө нээж, туршилтын тоглогчдыг нэгтгээд, тоглоомыг эхнээс нь дуустал явуулна.
@@ -142,6 +143,11 @@ export default function CheckPage() {
         </p>
       </header>
       {!isSupabaseConfigured() && <Notice>Supabase холбогдоогүй байна.</Notice>}
+      {SUPABASE_URL && (
+        <p className="break-all text-center text-xs text-muted">
+          Supabase хаяг: <code className="text-foreground">{JSON.stringify(SUPABASE_URL)}</code>
+        </p>
+      )}
       <Button onClick={run} disabled={running || !isSupabaseConfigured()}>
         {running ? "Шалгаж байна…" : "Шалгалт эхлүүлэх"}
       </Button>
