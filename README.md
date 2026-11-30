@@ -34,7 +34,7 @@ npm install
 ### 2. Supabase холбох
 1. [supabase.com](https://supabase.com) дээр бүртгүүлээд **New project** үүсгэнэ.
 2. Зүүн цэсний **SQL Editor** → `supabase/schema.sql` файлын бүх текстийг хуулж тавиад **Run** дарна.
-3. **Project Settings → API** хэсгээс `Project URL` болон `anon public` түлхүүрийг хуулна.
+3. Дээд талын ногоон **Connect** товч → **.env.local** хэсгээс хоёр мөрийг хуулна.
 4. `.env.local.example` файлыг хуулж `.env.local` нэртэй болгоод, дээрх хоёр утгыг оруулна.
 
 ### 3. Асаах
