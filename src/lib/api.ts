@@ -14,6 +14,7 @@ export type HostRoom = {
   minPlayers: number;
   maxPlayers: number;
   timerEndsAt: string | null;
+  mode?: "classic" | "nights";
 };
 
 export type PlayerSession = {
@@ -28,6 +29,10 @@ export type PlayerSession = {
   timerEndsAt: string | null;
   hasVoted: boolean;
   myVote: string | null;
+  mode?: "classic" | "nights";
+  diedRound?: number | null;
+  detainedRound?: number | null;
+  ghostClue?: string | null;
 };
 
 // API маршрут бүрийг алдааг барьдаг ороодоор ороож, JSON хариу буцаана

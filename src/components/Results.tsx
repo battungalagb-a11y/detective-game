@@ -11,7 +11,15 @@ type ResultsData = {
   explanation: string;
   totalVotes: number;
   tally: { suspectId: string; name: string; votes: number }[];
-  characters: { id: string; name: string; playedBy: string | null; secrets: { stageTitle: string; text: string }[] }[];
+  nights: {
+    outcome: "caught" | "escaped";
+    ending: string | null;
+    rounds: { day: number; accused: string | null; correct: boolean; victim: string | null; votes: number }[];
+  } | null;
+  characters: {
+    id: string; name: string; playedBy: string | null; died?: boolean;
+    secrets: { stageTitle: string; text: string }[];
+  }[];
 };
 
 // Тайлал: дүн, алуурчин, тайлбар, хүн бүрийн нууц. Хост болон бүх утсан дээр ижил.
@@ -29,8 +37,20 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
   const max = Math.max(1, ...data.tally.map((t) => t.votes));
   const guessedRight = myVote === data.culprit.id;
 
+  const n = data.nights;
   return (
     <div className="flex flex-col gap-5">
+      {n && (
+        <Card className={`text-center ${n.outcome === "caught" ? "border-green-500/60" : "border-red-500/60"}`}>
+          <p className="text-4xl">{n.outcome === "caught" ? "🎉" : "🚂"}</p>
+          <p className={`mt-2 text-2xl font-bold ${n.outcome === "caught" ? "text-green-400" : "text-red-300"}`}>
+            {n.outcome === "caught"
+              ? n.rounds.length <= 1 ? "Та бүгд хожлоо!" : `Алуурчныг ${n.rounds.length}-р өдөр барьлаа`
+              : "Алуурчин зугтлаа"}
+          </p>
+          {n.ending && <p className="mt-3 leading-relaxed text-muted">{n.ending}</p>}
+        </Card>
+      )}
       <Card className="border-accent text-center">
         <p className="text-sm uppercase tracking-widest text-muted">Гэмт этгээд</p>
         <p className="mt-2 text-4xl font-bold text-accent">{data.culprit.name}</p>
@@ -41,8 +61,23 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
         )}
       </Card>
 
+      {n && n.rounds.length > 0 && (
+        <Card>
+          <h2 className="mb-3 font-semibold">Өдөр бүрийн дүн</h2>
+          <ul className="space-y-2 text-sm leading-relaxed">
+            {n.rounds.map((r) => (
+              <li key={r.day} className="rounded-xl bg-background p-3">
+                <span className="text-xs text-muted">{r.day}-р өдөр ({r.votes} санал): </span>
+                {r.accused ? <>{r.correct ? "✅" : "❌"} <b>{r.accused}</b>-г түгжсэн.</> : "Санал тэнцсэн."}
+                {r.victim && <> Шөнө <b>{r.victim}</b> алагдсан.</>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card>
-        <h2 className="mb-3 font-semibold">Санал хураалтын дүн ({data.totalVotes} санал)</h2>
+        <h2 className="mb-3 font-semibold">{n ? "Сүүлийн санал хураалт" : "Санал хураалтын дүн"} ({data.totalVotes} санал)</h2>
         <ul className="space-y-2">
           {data.tally.map((t) => (
             <li key={t.suspectId}>
@@ -79,6 +114,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
                 {ch.name}
                 {ch.playedBy && <span className="font-normal text-muted"> · {ch.playedBy}</span>}
                 {ch.id === data.culprit.id && <span className="ml-2 text-accent">🔪</span>}
+                {ch.died && <span className="ml-2">👻</span>}
               </p>
               <ul className="mt-1 space-y-1">
                 {ch.secrets.map((s, i) => (

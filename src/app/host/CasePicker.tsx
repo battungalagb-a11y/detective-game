@@ -5,7 +5,9 @@ import { Button, Notice } from "@/components/ui";
 import { api, storageKeys, writeStored } from "@/lib/room";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
-type Summary = { id: string; title: string; minPlayers: number; maxPlayers: number; stageCount: number };
+type Summary = {
+  id: string; title: string; minPlayers: number; maxPlayers: number; stageCount: number; mode?: "classic" | "nights";
+};
 
 export function CasePicker({ cases }: { cases: Summary[] }) {
   const router = useRouter();
@@ -51,7 +53,7 @@ export function CasePicker({ cases }: { cases: Summary[] }) {
                 <span className="block text-lg font-semibold">{c.title}</span>
                 <span className="mt-1 block text-sm text-muted">
                   {c.minPlayers === c.maxPlayers ? c.minPlayers : `${c.minPlayers}–${c.maxPlayers}`} тоглогч ·{" "}
-                  {c.stageCount} шат
+                  {c.mode === "nights" ? `${c.stageCount} шөнө` : `${c.stageCount} шат`}
                 </span>
               </button>
             </li>

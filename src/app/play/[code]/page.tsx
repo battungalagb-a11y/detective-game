@@ -1,12 +1,12 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, ClueList, type Clue } from "@/components/ClueList";
+import { Badge, ClueList, NightLog, type Clue, type NightLogItem } from "@/components/ClueList";
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
 import { Button, Card, Notice } from "@/components/ui";
-import { api, ApiFailure, normalizeCode, readStored, storageKeys, writeStored, type RoomStatus } from "@/lib/room";
+import { api, ApiFailure, normalizeCode, readStored, storageKeys, votersOf, writeStored, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type Me = {
@@ -20,7 +20,14 @@ type Me = {
     stage: { index: number; title: string; total: number };
     characters: { id: string; name: string }[];
     clues: Clue[];
+    mode?: "classic" | "nights";
+    nightLog?: NightLogItem[];
   };
+  fate?: {
+    diedRound: number | null;
+    detainedRound: number | null;
+    ghost: { chosen: string | null; options: { id: string; title: string; text: string }[] } | null;
+  } | null;
   vote?: { hasVoted: boolean; myVote: string | null; suspects: { id: string; name: string }[] };
 };
 
@@ -63,6 +70,21 @@ export default function PlayPage() {
   useRoomChanges(me?.room.id ?? null, load);
   useOnResume(load);
 
+  const sendGhost = async () => {
+    if (!choice) return;
+    if (!window.confirm("Энэ сэжүүрийг бүгдэд үлдээх үү? Зөвхөн нэг удаа сонгоно.")) return;
+    setSending(true);
+    try {
+      const token = readStored(storageKeys.player(code)) ?? "";
+      await api(`/api/rooms/${code}/ghost`, { method: "POST", body: { clueId: choice }, headers: { "x-player-token": token } });
+      setChoice(null);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSending(false);
+  };
+
   const sendVote = async () => {
     if (!choice) return;
     setSending(true);
@@ -79,6 +101,9 @@ export default function PlayPage() {
   if (!me) return error ? <Notice>{error}</Notice> : <p className="m-auto text-muted">Ачаалж байна…</p>;
 
   const { room } = me;
+  const nights = me.publicView?.mode === "nights";
+  const isGhost = nights && me.fate?.diedRound != null;
+  const cleared = nights && !isGhost && me.fate?.detainedRound != null;
   const names = Object.fromEntries((me.publicView?.characters ?? []).map((c) => [c.id, c.name]));
   const header = (
     <div className="flex items-center justify-between text-sm text-muted">
@@ -116,7 +141,20 @@ export default function PlayPage() {
 
   // ---------- Санал хураалт ----------
   if (room.status === "voting") {
-    const voted = players.filter((p) => p.has_voted).length;
+    const voters = nights ? votersOf(players) : players;
+    const voted = voters.filter((p) => p.has_voted).length;
+    if (isGhost) {
+      return (
+        <div className="flex flex-col gap-5">
+          {header}
+          <Card className="text-center">
+            <p className="text-4xl">👻</p>
+            <p className="mt-2 text-lg font-semibold">Та сүнс болсон тул санал өгөхгүй</p>
+            <p className="mt-4 text-muted">Амьд хүмүүс санал өгч байна… {voted} / {voters.length}</p>
+          </Card>
+        </div>
+      );
+    }
     if (me.vote?.hasVoted) {
       const mine = me.vote.suspects.find((s) => s.id === me.vote!.myVote);
       return (
@@ -126,7 +164,7 @@ export default function PlayPage() {
             <p className="text-4xl">✅</p>
             <p className="mt-2 text-lg font-semibold">Таны санал хүлээн авлаа</p>
             {mine && <p className="mt-1 text-muted">Та {mine.name}-г сонгосон</p>}
-            <p className="mt-4 text-muted">Бусдыг хүлээж байна… {voted} / {players.length}</p>
+            <p className="mt-4 text-muted">Бусдыг хүлээж байна… {voted} / {voters.length}</p>
           </Card>
         </div>
       );
@@ -136,8 +174,12 @@ export default function PlayPage() {
         {header}
         <Card className="text-center">
           <p className="text-4xl">🗳</p>
-          <h1 className="mt-2 text-2xl font-bold">Гэмт этгээд хэн бэ?</h1>
-          <p className="mt-1 text-sm text-muted">Таны санал нууц. Хэн хэнийг сонгосныг хэн ч харахгүй.</p>
+          <h1 className="mt-2 text-2xl font-bold">{nights ? "Хэнийг түгжих вэ?" : "Гэмт этгээд хэн бэ?"}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {nights
+              ? "Олонхын сонгосон хүнийг вагоны даргад хүлээлгэн өгнө. Буруу бол шөнө дахин хүн алагдана. Таны санал нууц."
+              : "Таны санал нууц. Хэн хэнийг сонгосныг хэн ч харахгүй."}
+          </p>
         </Card>
         <ul className="space-y-2" role="radiogroup">
           {me.vote?.suspects.map((s) => (
@@ -174,8 +216,53 @@ export default function PlayPage() {
         <p className="text-xs uppercase tracking-widest text-accent">Таны дүр</p>
         <h1 className="mt-1 text-2xl font-bold">{me.character.name}</h1>
         <p className="mt-1 text-sm text-muted">{me.character.publicDescription}</p>
-        <p className="mt-3 text-sm">Шат {pv.stage.index + 1} / {pv.stage.total}: <b>{pv.stage.title}</b></p>
+        <p className="mt-3 text-sm">
+          {nights ? "Өдөр" : "Шат"} {pv.stage.index + 1} / {pv.stage.total}: <b>{pv.stage.title}</b>
+        </p>
       </Card>
+
+      {isGhost && me.fate?.ghost && (
+        <Card className="border-accent/60">
+          <p className="text-3xl">👻</p>
+          <h2 className="mt-1 text-lg font-bold">Та алагдлаа</h2>
+          <p className="mt-1 text-sm text-muted">
+            Та тоглоомоос гарахгүй. Сүнс болж ярилцлагад оролцоно, гэхдээ санал өгөхгүй.
+          </p>
+          {me.fate.ghost.chosen ? (
+            <p className="mt-3 text-sm">Таны үлдээсэн сэжүүр бүгдэд харагдаж байна.</p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm font-semibold">Бүгдэд нэг сэжүүр үлдээнэ үү:</p>
+              <ul className="mt-2 space-y-2" role="radiogroup">
+                {me.fate.ghost.options.map((g) => (
+                  <li key={g.id}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={choice === g.id}
+                      onClick={() => setChoice(g.id)}
+                      className={`w-full rounded-xl border p-3 text-left text-sm leading-relaxed ${
+                        choice === g.id ? "border-accent bg-accent/10" : "border-border bg-background"
+                      }`}
+                    >
+                      {g.text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <Button className="mt-3" onClick={sendGhost} disabled={!choice || sending}>
+                {sending ? "Илгээж байна…" : "Сэжүүр үлдээх"}
+              </Button>
+            </>
+          )}
+        </Card>
+      )}
+      {cleared && (
+        <Card className="text-sm text-green-400">
+          ✓ Таныг түгжсэн шөнө өөр хүн алагдсан тул та цагаатгагдлаа. Таныг дахин сонгох боломжгүй.
+        </Card>
+      )}
+      {error && <Notice>{error}</Notice>}
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1" role="tablist">
         {([["mine", "🔒 Миний нууц"], ["clues", `🔎 Сэжүүр (${pv.clues.length})`]] as const).map(([k, label]) => (
@@ -213,6 +300,11 @@ export default function PlayPage() {
       ) : (
         <Card>
           {pv.stage.index === 0 && <p className="mb-4 text-sm leading-relaxed text-muted">{pv.intro}</p>}
+          {pv.nightLog && pv.nightLog.length > 0 && (
+            <div className="mb-4">
+              <NightLog items={pv.nightLog} />
+            </div>
+          )}
           <ClueList clues={pv.clues} currentStage={pv.stage.index} />
         </Card>
       )}

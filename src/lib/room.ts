@@ -10,7 +10,13 @@ export type Player = {
   character_id: string | null;
   has_voted: boolean;
   joined_at: string;
+  // Шөнийн горим (supabase/005-аас хойш)
+  died_round?: number | null;
+  detained_round?: number | null;
 };
+
+// Шөнийн горимд санал өгөх эрхтэй (сүнс биш) тоглогчид
+export const votersOf = (players: Player[]) => players.filter((p) => p.died_round == null);
 
 export const CODE_LENGTH = 4;
 

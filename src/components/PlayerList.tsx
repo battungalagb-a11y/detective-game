@@ -27,6 +27,10 @@ export function PlayerList({
               </span>
             )}
           </span>
+          {p.died_round != null && <span className="text-xs text-muted" title="Алагдсан">👻 Сүнс</span>}
+          {p.died_round == null && p.detained_round != null && (
+            <span className="text-xs text-green-400" title="Түгжигдсэн ч шөнө өөр хүн алагдсан тул цагаатгагдсан">✓ Цагаатгагдсан</span>
+          )}
           {p.id === meId && <span className="text-xs text-accent">Та</span>}
         </li>
       ))}
