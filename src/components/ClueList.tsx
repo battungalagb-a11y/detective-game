@@ -56,7 +56,7 @@ export function NightLog({ items }: { items: NightLogItem[] }) {
           <p className="text-xs text-muted">{n.day}-р өдрийн санал хураалт</p>
           <p className="mt-1">
             {n.accused ? <>🔒 <b>{n.accused}</b>-г түгжсэн.</> : <>Санал тэнцэж хэнийг ч түгжсэнгүй.</>}{" "}
-            {n.victim ? <>Гэвч шөнө <b className="text-accent">{n.victim}</b> алагдлаа.</> : null}
+            {n.victim ? <>Гэвч шөнө <b className="text-highlight">{n.victim}</b> алагдлаа.</> : null}
             {n.accused && n.victim ? <> Тиймээс {n.accused} цагаатгагдав.</> : null}
           </p>
         </li>
@@ -66,5 +66,5 @@ export function NightLog({ items }: { items: NightLogItem[] }) {
 }
 
 export function Badge({ children }: { children: ReactNode }) {
-  return <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-black">{children}</span>;
+  return <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">{children}</span>;
 }

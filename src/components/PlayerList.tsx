@@ -16,7 +16,7 @@ export function PlayerList({
     <ul className="space-y-2">
       {players.map((p, i) => (
         <li key={p.id} className="flex items-center gap-3 rounded-xl bg-background px-4 py-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-highlight">
             {i + 1}
           </span>
           <span className="min-w-0 flex-1">
@@ -31,7 +31,7 @@ export function PlayerList({
           {p.died_round == null && p.detained_round != null && (
             <span className="text-xs text-green-400" title="Түгжигдсэн ч шөнө өөр хүн алагдсан тул цагаатгагдсан">✓ Цагаатгагдсан</span>
           )}
-          {p.id === meId && <span className="text-xs text-accent">Та</span>}
+          {p.id === meId && <span className="text-xs text-highlight">Та</span>}
         </li>
       ))}
     </ul>

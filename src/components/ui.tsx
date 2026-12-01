@@ -1,12 +1,13 @@
-// Дахин ашиглагдах энгийн UI хэсгүүд: товч, карт, гарчиг
+// Дахин ашиглагдах энгийн UI хэсгүүд: товч, карт, гарчиг ("Хавтаст хэрэг" загвар)
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
+// Хурц булантай, үсэг хоорондын зайтай том үсэгтэй товч
 const base =
-  "flex h-14 w-full items-center justify-center rounded-2xl text-lg font-semibold transition active:scale-[0.98] disabled:opacity-50";
+  "flex h-14 w-full items-center justify-center px-4 text-center text-[13px] font-extrabold uppercase tracking-[0.16em] transition active:scale-[0.98] disabled:opacity-50";
 const variants = {
-  primary: "bg-accent text-black",
-  secondary: "border border-border bg-surface text-foreground",
+  primary: "bg-accent text-white shadow-[0_8px_24px_rgba(200,16,30,0.35)]",
+  secondary: "border border-gold bg-transparent text-gold",
 };
 
 type Variant = keyof typeof variants;
@@ -39,7 +40,7 @@ export function LinkButton({
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-border bg-surface p-5 ${className}`}>
+    <div className={`border border-border bg-surface p-5 ${className}`}>
       {children}
     </div>
   );
@@ -47,6 +48,26 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <Card className="border-accent/40 text-sm leading-relaxed text-muted">{children}</Card>
+    <Card className="border-accent/50 text-sm leading-relaxed text-muted">{children}</Card>
   );
+}
+
+// Хуудасны дээд хэсэг: улаан зураас, лого (нүүр хуудас руу буцна), жижиг улаан шошго
+export function BrandBar({ eyebrow }: { eyebrow?: ReactNode }) {
+  return (
+    <>
+      <div className="fixed inset-x-0 top-0 z-20 h-0.5 bg-accent" />
+      <header className="flex items-center justify-between pt-2">
+        <Link href="/" className="font-serif text-lg font-black">
+          Хавтаст <span className="text-accent">хэрэг</span>
+        </Link>
+        {eyebrow && <span className="text-[11px] font-extrabold tracking-[0.22em] text-highlight">{eyebrow}</span>}
+      </header>
+    </>
+  );
+}
+
+// Жижиг улаан том үсэгтэй шошго (жишээ нь "ӨРӨӨНИЙ КОД")
+export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`text-[11px] font-extrabold uppercase tracking-[0.28em] text-highlight ${className}`}>{children}</p>;
 }
