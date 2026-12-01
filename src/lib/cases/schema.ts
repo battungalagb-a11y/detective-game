@@ -14,7 +14,8 @@ export const characterSchema = z.object({
   playable: z.boolean(),
   // Бүх хүнд харагдах товч танилцуулга
   publicDescription: text,
-  // Шөнийн горимд: тоглогч цөөн байсан ч энэ дүр заавал тоглогчид оногдоно
+  // Тоглогч цөөн байсан ч энэ дүр заавал тоглогчид оногдоно (алуурчинд заавал).
+  // Ийм дүр байхгүй бол бүх дүрээс санамсаргүй сонгоно.
   alwaysInPlay: z.boolean().default(false),
 });
 
@@ -76,6 +77,8 @@ export const caseSchema = z
     stages: z.array(stageSchema).min(1),
     solution: solutionSchema,
     nights: nightsSchema.optional(),
+    // Энгийн горим: alwaysInPlay-гүй дүрүүд аль дарааллаар нэмэгдэх вэ (өгөөгүй бол санамсаргүй)
+    optionalOrder: z.array(id).optional(),
   })
   .superRefine((c, ctx) => {
     const issue = (message: string, path: (string | number)[]) =>
@@ -104,14 +107,34 @@ export const caseSchema = z
       s.npcStatements.forEach((st, ni) => {
         const ch = byId.get(st.characterId);
         if (!ch) issue(`"${st.characterId}" дүр олдсонгүй`, ["stages", si, "npcStatements", ni]);
-        else if (ch.playable)
-          issue(`"${st.characterId}" бол тоглогчийн дүр, мэдүүлэг нь privateInfo-д байх ёстой`, ["stages", si, "npcStatements", ni]);
+        // Тоглогчийн дүр мэдүүлэгтэй байж болно, гэхдээ зөвхөн нэмэлт (alwaysInPlay-гүй) дүр.
+        // Тэр дүрийг хэн ч аваагүй үед л мэдүүлэг нь бүгдэд нээгдэнэ.
+        else if (ch.playable && (ch.alwaysInPlay || !c.characters.some((x) => x.playable && x.alwaysInPlay)))
+          issue(
+            `"${st.characterId}" бол заавал тоглогдох дүр, мэдүүлэг нь privateInfo-д байх ёстой (мэдүүлэг зөвхөн нэмэлт дүрд)`,
+            ["stages", si, "npcStatements", ni],
+          );
       });
       for (const key of Object.keys(s.privateInfo)) {
         const ch = byId.get(key);
         if (!ch) issue(`"${key}" дүр олдсонгүй`, ["stages", si, "privateInfo", key]);
         else if (!ch.playable) issue(`"${key}" бол тоглогчгүй дүр, хувийн мэдээлэл авахгүй`, ["stages", si, "privateInfo", key]);
       }
+    });
+
+    // Энгийн горимд заавал дүрүүд байвал алуурчин тэдний нэг байх ёстой (5 тоглогчтой үед ч оногдохын тулд)
+    const alwaysCount = c.characters.filter((ch) => ch.playable && ch.alwaysInPlay).length;
+    if (!c.nights && alwaysCount > 0) {
+      const culprit = byId.get(c.solution.culpritId);
+      if (culprit && !(culprit.playable && culprit.alwaysInPlay))
+        issue("алуурчин тоглогчийн дүр, alwaysInPlay: true байх ёстой", ["solution", "culpritId"]);
+      if (alwaysCount > c.minPlayers)
+        issue(`alwaysInPlay дүр ${alwaysCount} байна, minPlayers (${c.minPlayers})-оос олон`, ["minPlayers"]);
+    }
+    (c.optionalOrder ?? []).forEach((oid, oi) => {
+      const ch = byId.get(oid);
+      if (!ch) issue(`"${oid}" дүр олдсонгүй`, ["optionalOrder", oi]);
+      else if (!ch.playable || ch.alwaysInPlay) issue(`"${oid}" нэмэлт тоглогчийн дүр биш`, ["optionalOrder", oi]);
     });
 
     if (c.nights) {

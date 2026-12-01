@@ -1,6 +1,6 @@
 import { handle, requirePlayer } from "@/lib/api";
 import { getGhostOptions, getPrivateView, getPublicView, getSuspects } from "@/lib/cases/server";
-import { loadNightState } from "@/lib/nights";
+import { loadInPlay, loadNightState } from "@/lib/nights";
 
 type Ctx = { params: Promise<{ code: string }> };
 
@@ -17,8 +17,9 @@ export async function GET(req: Request, { params }: Ctx) {
 
     const nights = me.mode === "nights";
     const night = nights ? await loadNightState(me.roomId) : undefined;
+    const inPlay = nights ? undefined : await loadInPlay(me.roomId);
     const [publicView, privateView] = await Promise.all([
-      getPublicView(me.caseId, me.stage, night),
+      getPublicView(me.caseId, me.stage, night, inPlay),
       getPrivateView(me.caseId, me.characterId, me.stage),
     ]);
     const isGhost = nights && me.diedRound != null;

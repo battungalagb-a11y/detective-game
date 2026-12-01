@@ -31,7 +31,7 @@ export function ClueList({ clues, currentStage }: { clues: Clue[]; currentStage:
                     {c.kind === "statement" ? "🗣 " : c.kind === "ghost" ? "👻 " : "🔎 "}
                     {c.title}
                   </p>
-                  <p className={`mt-1 leading-relaxed ${c.kind === "clue" ? "" : "italic"}`}>
+                  <p className={`mt-1 whitespace-pre-line leading-relaxed ${c.kind === "clue" ? "" : "italic"}`}>
                     {c.kind === "clue" ? c.text : `“${c.text}”`}
                   </p>
                 </li>

@@ -314,7 +314,7 @@ export default function PlayPage() {
                     {n.stageTitle}
                     {n.stageIndex === pv.stage.index && <Badge>Шинэ</Badge>}
                   </p>
-                  <p className="mt-1 leading-relaxed">{n.text}</p>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed">{n.text}</p>
                 </li>
               ))}
             </ul>
