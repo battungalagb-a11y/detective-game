@@ -7,6 +7,8 @@ import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
 import HouseMap from "@/components/HouseMap";
 import { getMap } from "@/lib/maps";
+import { portraitsFor } from "@/lib/catalog";
+import { RoleCard } from "@/components/RoleCard";
 import { BrandBar, Button, Card, Notice } from "@/components/ui";
 import { api, ApiFailure, mapTokens, normalizeCode, readStored, storageKeys, votersOf, writeStored, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
@@ -229,6 +231,7 @@ export default function PlayPage() {
   // ---------- Шатууд ----------
   const pv = me.publicView;
   const map = getMap(pv.caseId);
+  const portraits = portraitsFor(pv.caseId);
   const tabs = [
     ["mine", "🔒 Нууц"],
     ["clues", `🔎 Сэжүүр (${pv.clues.length})`],
@@ -237,14 +240,11 @@ export default function PlayPage() {
   return (
     <div className="flex flex-col gap-4">
       {header}
-      <Card className="border-accent/60">
-        <p className="text-xs uppercase tracking-widest text-highlight">Таны дүр</p>
-        <h1 className="mt-1 text-2xl font-bold">{me.character.name}</h1>
-        <p className="mt-1 text-sm text-muted">{me.character.publicDescription}</p>
+      <RoleCard name={me.character.name} description={me.character.publicDescription} portrait={portraits[me.character.name]}>
         <p className="mt-3 text-sm">
           {nights ? "Өдөр" : "Шат"} {pv.stage.index + 1} / {pv.stage.total}: <b>{pv.stage.title}</b>
         </p>
-      </Card>
+      </RoleCard>
 
       {isGhost && me.fate?.ghost && (
         <Card className="border-accent/60">
@@ -327,7 +327,9 @@ export default function PlayPage() {
           <h2 className="mb-3 text-xl font-black">{map.title}</h2>
           <HouseMap
             map={map}
-            tokens={mapTokens(players, names)}
+            tokens={mapTokens(players, names, me.player.id, portraits)}
+            clues={pv.clues}
+            currentStage={pv.stage.index}
             onPin={sendPin}
             myRoomId={players.find((p) => p.id === me.player.id)?.map_room ?? null}
             pinBusy={sending}

@@ -7,6 +7,7 @@ export type Clue = {
   text: string;
   stageIndex: number;
   stageTitle: string;
+  room?: string; // зураг дээрх өрөө
 };
 
 // Нийтийн сэжүүрүүд шатаар бүлэглэгдэнэ, хамгийн шинэ шат дээрээ.

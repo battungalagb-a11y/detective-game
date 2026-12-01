@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { brand } from "@/lib/brand";
 
 // Фонт: гарчиг Playfair Display, бичвэр Manrope (кирилл үсэгтэй)
 const serif = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["700", "900"], style: ["normal", "italic"], variable: "--kh-serif" });
 const sans = Manrope({ subsets: ["latin", "cyrillic"], weight: ["400", "600", "800"], variable: "--kh-sans" });
 
 export const metadata: Metadata = {
-  title: "Хавтаст хэрэг",
-  description: "Найзуудтайгаа утсаараа тоглох мөрдөгчийн дүрийн тоглоом",
+  title: brand.name,
+  description: `${brand.tagline} Найзуудтайгаа нэг ширээнд, утсаараа тоглох дүрийн тоглоом.`,
 };
 
 // Утсанд зөв харагдуулах тохиргоо (томруулахгүй, дэлгэцийн өргөнд тааруулна)
