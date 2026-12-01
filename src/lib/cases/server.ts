@@ -146,6 +146,7 @@ export async function getPublicView(caseId: string, stageIndex: number, night?: 
     })),
   ]);
   return {
+    caseId: c.id, // хэргийн газрын зургийг (lib/maps.ts) олоход
     title: c.title,
     intro: c.intro,
     stage: { index: current, title: c.stages[current].title, total: c.stages.length },

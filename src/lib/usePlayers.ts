@@ -31,8 +31,9 @@ export function usePlayers(roomId: string | null) {
     const load = async () => {
       const cols = "id, room_id, name, character_id, has_voted, joined_at";
       const query = (select: string) => supabase.from("players").select(select).eq("room_id", roomId).order("joined_at");
-      let { data, error } = await query(`${cols}, died_round, detained_round`);
-      // supabase/005 ажиллаагүй бол шинэ баганагүйгээр уншина
+      let { data, error } = await query(`${cols}, died_round, detained_round, map_room`);
+      // supabase/006, 005 ажиллаагүй бол шинэ баганагүйгээр уншина
+      if (error) ({ data, error } = await query(`${cols}, died_round, detained_round`));
       if (error) ({ data, error } = await query(cols));
       if (active && data) setPlayers(data as unknown as Player[]);
     };
