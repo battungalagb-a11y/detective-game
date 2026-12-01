@@ -53,7 +53,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
       )}
       <Card className="border-accent text-center">
         <p className="text-sm uppercase tracking-widest text-muted">Гэмт этгээд</p>
-        <p className="mt-2 text-4xl font-bold text-accent">{data.culprit.name}</p>
+        <p className="mt-2 text-4xl font-bold text-highlight">{data.culprit.name}</p>
         {myVote !== undefined && (
           <p className={`mt-3 font-semibold ${guessedRight ? "text-green-400" : "text-red-300"}`}>
             {myVote === null ? "Та санал өгөөгүй" : guessedRight ? "🎉 Та зөв таалаа!" : "Та буруу таалаа"}
@@ -82,7 +82,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
           {data.tally.map((t) => (
             <li key={t.suspectId}>
               <div className="flex justify-between text-sm">
-                <span className={t.suspectId === data.culprit.id ? "font-semibold text-accent" : ""}>{t.name}</span>
+                <span className={t.suspectId === data.culprit.id ? "font-semibold text-highlight" : ""}>{t.name}</span>
                 <span className="tabular-nums text-muted">{t.votes}</span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-background">
@@ -113,7 +113,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
               <p className="font-semibold">
                 {ch.name}
                 {ch.playedBy && <span className="font-normal text-muted"> · {ch.playedBy}</span>}
-                {ch.id === data.culprit.id && <span className="ml-2 text-accent">🔪</span>}
+                {ch.id === data.culprit.id && <span className="ml-2 text-highlight">🔪</span>}
                 {ch.died && <span className="ml-2">👻</span>}
               </p>
               <ul className="mt-1 space-y-1">

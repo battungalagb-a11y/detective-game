@@ -6,7 +6,7 @@ import { ClueList, NightLog, type Clue, type NightLogItem } from "@/components/C
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
-import { Button, Card, LinkButton, Notice } from "@/components/ui";
+import { BrandBar, Button, Card, Eyebrow, LinkButton, Notice } from "@/components/ui";
 import { api, normalizeCode, readStored, storageKeys, votersOf, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
@@ -74,7 +74,7 @@ export default function HostRoomPage() {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
         <Notice>{error}</Notice>
-        <LinkButton href="/host" variant="secondary">Шинэ өрөө нээх</LinkButton>
+        <LinkButton href="/" variant="secondary">Шинэ өрөө нээх</LinkButton>
       </div>
     );
   }
@@ -92,26 +92,27 @@ export default function HostRoomPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-center text-sm text-muted">{data.caseTitle} · {room.code}</p>
+      <BrandBar eyebrow={`ӨРӨӨ ${room.code}`} />
+      <h1 className="text-3xl font-black leading-tight">{data.caseTitle}</h1>
       {error && <Notice>{error}</Notice>}
 
       {/* ---------- Лобби ---------- */}
       {room.status === "lobby" && (
         <>
           <Card className="flex flex-col items-center gap-4 text-center">
-            <p className="text-sm text-muted">Утсаараа уншуулж нэгдээрэй</p>
-            <div className="rounded-2xl bg-white p-4">
+            <Eyebrow>Утсаараа уншуулж нэгдээрэй</Eyebrow>
+            <div className="border-t-4 border-accent bg-white p-4">
               {origin && <QRCodeSVG value={`${origin}/join/${room.code}`} size={220} />}
             </div>
             <div>
               <p className="text-sm text-muted">Өрөөний код</p>
-              <p className="text-5xl font-bold tracking-[0.3em] text-accent">{room.code}</p>
+              <p className="font-serif text-5xl font-black tracking-[0.3em] text-gold">{room.code}</p>
             </div>
           </Card>
           <Card>
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="font-semibold">Тоглогчид</h2>
-              <span className={`text-sm ${enough ? "text-accent" : "text-muted"}`}>{players.length} / {range}</span>
+              <span className={`text-sm ${enough ? "text-highlight" : "text-muted"}`}>{players.length} / {range}</span>
             </div>
             <PlayerList players={players} />
           </Card>
@@ -201,7 +202,7 @@ export default function HostRoomPage() {
                 ? "Хэнийг вагоны даргад хүлээлгэн өгөх вэ? Сүнснүүд санал өгөхгүй."
                 : "Хүн бүр утсаараа нууцаар санал өгч байна"}
             </p>
-            <p className="mt-4 text-5xl font-bold tabular-nums text-accent">{voted} / {voters.length}</p>
+            <p className="mt-4 text-5xl font-bold tabular-nums text-highlight">{voted} / {voters.length}</p>
           </Card>
           <Card>
             <ul className="space-y-2">
@@ -226,7 +227,7 @@ export default function HostRoomPage() {
       {room.status === "finished" && (
         <>
           <Results code={room.code} />
-          <LinkButton href="/host" variant="secondary">Шинэ тоглоом</LinkButton>
+          <LinkButton href="/" variant="secondary">Шинэ тоглоом</LinkButton>
         </>
       )}
     </div>

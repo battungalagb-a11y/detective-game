@@ -1,7 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Card, Notice } from "@/components/ui";
+import { BrandBar, Button, Card, Eyebrow, Notice } from "@/components/ui";
 import { api, normalizeCode, readStored, storageKeys, writeStored } from "@/lib/room";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -47,10 +47,11 @@ export default function JoinPage() {
   if (checking) return <p className="m-auto text-muted">Шалгаж байна…</p>;
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-5">
-      <div className="text-center">
-        <p className="text-muted">Өрөө</p>
-        <p className="text-5xl font-bold tracking-[0.3em] text-accent">{code}</p>
+    <div className="flex flex-1 flex-col gap-5">
+      <BrandBar />
+      <div className="mt-auto text-center">
+        <Eyebrow>Өрөөнд нэгдэх</Eyebrow>
+        <p className="mt-2 font-serif text-5xl font-black tracking-[0.3em] text-gold">{code}</p>
       </div>
       <Card>
         <form onSubmit={join} className="space-y-3">
@@ -72,6 +73,7 @@ export default function JoinPage() {
         </form>
       </Card>
       {error && <Notice>{error}</Notice>}
+      <div className="mb-auto" />
     </div>
   );
 }

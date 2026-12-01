@@ -19,7 +19,7 @@ export function Timer({ endsAt, offset, size = "lg" }: { endsAt: string | null; 
 
   if (size === "sm") {
     return (
-      <span className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums ${done ? "bg-red-500/20 text-red-300" : "bg-accent/15 text-accent"}`}>
+      <span className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums ${done ? "bg-red-500/20 text-red-300" : "bg-accent/15 text-highlight"}`}>
         ⏱ {done ? "Цаг дууслаа" : `${mm}:${ss}`}
       </span>
     );

@@ -5,7 +5,7 @@ import { Badge, ClueList, NightLog, type Clue, type NightLogItem } from "@/compo
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
-import { Button, Card, Notice } from "@/components/ui";
+import { BrandBar, Button, Card, Notice } from "@/components/ui";
 import { api, ApiFailure, normalizeCode, readStored, storageKeys, votersOf, writeStored, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
@@ -106,10 +106,13 @@ export default function PlayPage() {
   const cleared = nights && !isGhost && me.fate?.detainedRound != null;
   const names = Object.fromEntries((me.publicView?.characters ?? []).map((c) => [c.id, c.name]));
   const header = (
-    <div className="flex items-center justify-between text-sm text-muted">
-      <span>{room.code} · {me.player.name}</span>
-      {room.status === "playing" && <Timer endsAt={room.timerEndsAt} offset={offset} size="sm" />}
-    </div>
+    <>
+      <BrandBar eyebrow={`ӨРӨӨ ${room.code}`} />
+      <div className="flex items-center justify-between text-sm text-muted">
+        <span>{me.player.name}</span>
+        {room.status === "playing" && <Timer endsAt={room.timerEndsAt} offset={offset} size="sm" />}
+      </div>
+    </>
   );
 
   // ---------- Лобби ----------
@@ -213,7 +216,7 @@ export default function PlayPage() {
     <div className="flex flex-col gap-4">
       {header}
       <Card className="border-accent/60">
-        <p className="text-xs uppercase tracking-widest text-accent">Таны дүр</p>
+        <p className="text-xs uppercase tracking-widest text-highlight">Таны дүр</p>
         <h1 className="mt-1 text-2xl font-bold">{me.character.name}</h1>
         <p className="mt-1 text-sm text-muted">{me.character.publicDescription}</p>
         <p className="mt-3 text-sm">
@@ -271,7 +274,7 @@ export default function PlayPage() {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`h-11 rounded-xl text-sm font-semibold ${tab === k ? "bg-accent text-black" : "text-muted"}`}
+            className={`h-11 rounded-xl text-sm font-semibold ${tab === k ? "bg-accent text-white" : "text-muted"}`}
           >
             {label}
           </button>

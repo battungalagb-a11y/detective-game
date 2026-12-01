@@ -1,13 +1,15 @@
 @import "tailwindcss";
 
-/* Тоглоомын үндсэн өнгөнүүд — энд өөрчилбөл бүх хуудсанд нөлөөлнө */
+/* Тоглоомын үндсэн өнгөнүүд ("Хавтаст хэрэг" загвар) — энд өөрчилбөл бүх хуудсанд нөлөөлнө */
 :root {
-  --background: #0f1115;
-  --surface: #181b22;
-  --border: #2a2f3a;
-  --foreground: #eceef2;
-  --muted: #9097a6;
-  --accent: #e0b04f; /* мөрдөгчийн алтан шар */
+  --background: #070707; /* хар */
+  --surface: #0e0e0f; /* панел */
+  --border: #2a2a2d;
+  --foreground: #f2ede4; /* зааны яс */
+  --muted: #8e8880;
+  --accent: #c8101e; /* улаан: товч, сонгосон хүрээ */
+  --highlight: #ff4d57; /* улаан бичвэр (хар дээр уншигдахуйц) */
+  --gold: #c9a45c; /* алт */
 }
 
 @theme inline {
@@ -17,8 +19,38 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-highlight: var(--highlight);
+  --color-gold: var(--gold);
+  --font-sans: var(--kh-sans), system-ui, sans-serif;
+  --font-serif: var(--kh-serif), Georgia, serif;
+  /* Хурц булан: rounded-xl, rounded-2xl бүгд дөрвөлжин болно (rounded-full хэвээр) */
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
 }
+
+/* Гарчгууд Playfair Display */
+h1, h2 { font-family: var(--font-serif); letter-spacing: 0.01em; }
+/* Playfair-ийн доош унжсан тоог (3 нь 2 шиг харагддаг) энгийн тоо болгоно */
+h1, h2, .font-serif, .kh { font-variant-numeric: lining-nums; }
+
+/* "Хавтаст хэрэг" загвар (бөмбөрцөгтэй нүүр хуудас). .kh дотор л үйлчилнэ. */
+.kh {
+  --kh-black: #070707;
+  --kh-panel: #0e0e0f;
+  --kh-line: #2a2a2d;
+  --kh-red: #c8101e;
+  --kh-red-soft: #ff4d57;
+  --kh-ivory: #f2ede4;
+  --kh-muted: #8e8880;
+  --kh-gold: #c9a45c;
+}
+.kh-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.28em; color: var(--kh-red); }
+.kh-btn { min-height: 52px; border-radius: 0; font: 800 13px var(--kh-sans); letter-spacing: 0.18em; cursor: pointer; }
+.kh-btn:disabled { cursor: default; }
+.kh-btn-primary { border: 0; background: var(--kh-red); color: #fff; box-shadow: 0 8px 24px rgba(200, 16, 30, 0.35); }
+.kh-btn-ghost { border: 1px solid var(--kh-gold); background: transparent; color: var(--kh-gold); padding: 0 18px; }
+.kh button:focus-visible { outline: 2px solid var(--kh-red-soft); outline-offset: 2px; }
 
 body {
   background: var(--background);
