@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { CatalogCase } from "@/lib/catalog";
+import HowToPlay from "@/components/HowToPlay";
+import { BrandLogo } from "@/components/BrandLogo";
+import { brand } from "@/lib/brand";
 import { api, normalizeCode, storageKeys, writeStored, CODE_LENGTH } from "@/lib/room";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -106,21 +109,23 @@ export default function SphereSelector({
       <div style={styles.glow} />
       <div style={styles.topLine} />
       <header style={styles.header}>
-        <div style={styles.logo}>
-          Хавтаст <span style={{ color: "var(--kh-red)" }}>хэрэг</span>
-        </div>
+        <BrandLogo style={styles.logo} />
         <button type="button" style={styles.login} onClick={() => setJoining(true)}>
           КОДООР НЭГДЭХ
         </button>
       </header>
 
       <section style={styles.hero}>
-        <div className="kh-eyebrow">ХЭРГИЙН АРХИВ</div>
+        <div className="kh-eyebrow">ӨНӨӨ ОРОЙН {brand.sessionWord.toUpperCase()}</div>
         <h1 style={styles.h1}>
-          Аль хэргийг
+          Хэн <i style={{ fontWeight: 700, color: "var(--kh-red)" }}>худлаа</i>
           <br />
-          <i style={{ fontWeight: 700, color: "var(--kh-red)" }}>тайлах</i> вэ?
+          ярих вэ?
         </h1>
+        <p style={styles.tagline2}>{brand.tagline}</p>
+        <a href="#how-to-play" style={styles.howLink}>
+          Анх удаа тоглож байна уу? <span style={{ color: "var(--kh-gold)" }}>Хэрхэн тоглох ↓</span>
+        </a>
       </section>
 
       <div style={styles.stage} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
@@ -143,7 +148,7 @@ export default function SphereSelector({
                 }}
               >
                 <TextTile c={t.c} />
-                <span style={styles.tileLabel}>{t.c.id === "soon" ? "Удахгүй" : t.c.no.replace("ХЭРЭГ ", "")}</span>
+                <span style={styles.tileLabel}>{t.c.id === "soon" ? "Удахгүй" : t.c.no}</span>
               </button>
             );
           })}
@@ -151,17 +156,19 @@ export default function SphereSelector({
       </div>
 
       <footer style={styles.footer}>
-        <span>{openCount} ХЭРЭГ НЭЭЛТТЭЙ</span>
+        <span>
+          {openCount} {brand.sessionWord.toUpperCase()} НЭЭЛТТЭЙ
+        </span>
         <a href="#all-cases" style={styles.allLink}>
           <span style={{ width: 7, height: 7, background: "var(--kh-red)", display: "inline-block" }} />
-          БҮХ ХЭРЭГ ↓
+          БҮХ {brand.sessionWord.toUpperCase()} ↓
         </a>
       </footer>
 
-      {/* Бүх хэргийн жагсаалт: дугаарын дарааллаар, дарахад хэргийн цонх нээгдэнэ */}
+      {/* Бүх үдшийн жагсаалт: дугаарын дарааллаар, дарахад дэлгэрэнгүй цонх нээгдэнэ */}
       <section id="all-cases" style={styles.list}>
-        <div className="kh-eyebrow">БҮХ ХЭРЭГ</div>
-        <h2 style={styles.listTitle}>Хэргийн жагсаалт</h2>
+        <div className="kh-eyebrow">БҮХ {brand.sessionWord.toUpperCase()}</div>
+        <h2 style={styles.listTitle}>Өнөө орой юуг тоглох вэ?</h2>
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
           {[...cases].sort((a, b) => a.id.localeCompare(b.id)).concat(comingSoon).map((c) => {
             const isOpen = Boolean(c.gameCaseId && playable.includes(c.gameCaseId));
@@ -187,6 +194,8 @@ export default function SphereSelector({
           })}
         </ul>
       </section>
+
+      <HowToPlay />
 
       {selected && (
         <CaseSheet
@@ -277,7 +286,7 @@ function CaseSheet({ c, ready, onClose }: { c: CatalogCase; ready: boolean; onCl
           {c.playUrl && !ready && <p style={styles.hint}>Нэг утас эсвэл компьютерын ард бүх багаараа тоглоно. Өрөө нээх шаардлагагүй.</p>}
           {c.playUrl && ready && (
             <a href={c.playUrl} target="_blank" rel="noopener noreferrer" style={styles.altLink}>
-              Эсвэл нэг дэлгэцийн ард бүх багаараа мөрдөх хувилбар ↗
+              Эсвэл нэг дэлгэцийн ард бүх багаараа тоглох хувилбар ↗
             </a>
           )}
           {error && <p role="alert" style={styles.error}>{error}</p>}
@@ -405,6 +414,8 @@ const styles: Record<string, CSSProperties> = {
   tagline: { marginTop: 10, fontFamily: "var(--kh-serif)", fontStyle: "italic", fontSize: 16, color: "var(--kh-gold)" },
   facts: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", borderTop: "1px solid var(--kh-line)", borderBottom: "1px solid var(--kh-line)" },
   error: { margin: 0, fontSize: 13, color: "var(--kh-red-soft)" },
+  tagline2: { margin: "12px 0 0", fontFamily: "var(--kh-serif)", fontStyle: "italic", fontSize: 15, color: "var(--kh-gold)" },
+  howLink: { display: "inline-block", marginTop: 14, padding: "6px 0", fontSize: 13, color: "var(--kh-muted)", textDecoration: "none" },
   allLink: { display: "flex", alignItems: "center", gap: 8, color: "var(--kh-ivory)", textDecoration: "none" },
   list: { position: "relative", padding: "8px 24px 48px", borderTop: "1px solid var(--kh-line)", margin: "0 0 0" },
   listTitle: { margin: "6px 0 16px", fontFamily: "var(--kh-serif)", fontWeight: 900, fontSize: 28 },

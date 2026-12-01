@@ -10,7 +10,7 @@
 //     markers       type: window | camera.
 
 export type MapRoom = {
-  id: string; label: string; x: number; y: number; w: number; h: number;
+  id: string; label: string; short?: string; x: number; y: number; w: number; h: number;
   kind: "room" | "outdoor" | "stairs" | "small"; note?: string; accent?: boolean;
 };
 export type MapMarker = { id: string; type: "window" | "camera"; x: number; y: number; w?: number; h?: number; label: string };
@@ -59,8 +59,8 @@ export const MAPS: Record<string, CaseMap> = {
           { id: "diner", label: "Зоогийн вагон руу", x: 0, y: 0, w: 360, h: 56, kind: "outdoor", note: "Тогооч Мөнхөөгийн гал тогоо. Вагоны дарга нарт буцалсан ус өгдөг." },
           { id: "tambur1", label: "Тамбур", x: 0, y: 66, w: 360, h: 44, kind: "small" },
           { id: "wc1", label: "Жорлон", x: 0, y: 120, w: 110, h: 54, kind: "small" },
-          { id: "conductor", label: "Вагоны даргын купе", x: 120, y: 120, w: 112, h: 54, kind: "room", note: "Лхагвын купе. Вагоны бүх түлхүүр энд." },
-          { id: "service", label: "Үйлчилгээний купе", x: 0, y: 184, w: 232, h: 56, kind: "room", note: "Олонхын сонгосон хүнийг энд түгжинэ." },
+          { id: "conductor", label: "Вагоны даргын купе", short: "Дарга", x: 120, y: 120, w: 112, h: 54, kind: "room", note: "Лхагвын купе. Вагоны бүх түлхүүр энд." },
+          { id: "service", label: "Үйлчилгээний купе", short: "Үйлчилгээ", x: 0, y: 184, w: 232, h: 56, kind: "room", note: "Олонхын сонгосон хүнийг энд түгжинэ." },
           ...kupes,
           { id: "corridor", label: "Коридор", x: 244, y: 120, w: 116, h: KUPE_END - 126, kind: "room" },
           { id: "wc2", label: "Жорлон", x: 0, y: KUPE_END + 4, w: 232, h: 54, kind: "small" },
@@ -76,24 +76,24 @@ export const MAPS: Record<string, CaseMap> = {
   terelj: {
     title: "\"Цагаан хад\" амралтын газар, Тэрэлж",
     placeTimeLabel: "00:15-01:00 хооронд",
-    width: 800,
-    height: 470,
+    width: 400,
+    height: 390,
     floors: [
       {
         id: "site",
         label: "Амралтын газар",
         rooms: [
-          { id: "snow", label: "Гадаа, цасан талбай", x: 0, y: 180, w: 280, h: 40, kind: "outdoor", note: "Цас 23:30-д зогссон. Түүнээс хойш алхсан хүн бүр мөрөө үлдээсэн." },
-          { id: "cab2", label: "2-р байшин", x: 120, y: 60, w: 130, h: 100, kind: "room", note: "Тэмүүлэн хоносон" },
-          { id: "walk1", label: "Дээвэртэй зам", x: 250, y: 90, w: 80, h: 40, kind: "small", note: "2, 3, 4-р байшинг холбосон, дээрээ дээвэртэй модон зам" },
-          { id: "cab3", label: "3-р байшин", x: 330, y: 60, w: 130, h: 100, kind: "room", accent: true, note: "Ганзориг хоносон. Өглөө 07:10-д энд олдсон." },
-          { id: "walk2", label: "Дээвэртэй зам", x: 460, y: 90, w: 80, h: 40, kind: "small", note: "2, 3, 4-р байшинг холбосон, дээрээ дээвэртэй модон зам" },
-          { id: "cab4", label: "4-р байшин", x: 540, y: 60, w: 130, h: 100, kind: "room", note: "Анужин хоносон" },
-          { id: "cab5", label: "5-р байшин", x: 40, y: 240, w: 140, h: 80, kind: "room", note: "Номин хоносон" },
-          { id: "cab6", label: "6-р байшин", x: 40, y: 360, w: 140, h: 80, kind: "room", note: "Сарнай хоносон" },
-          { id: "lodge", label: "Гол байр (ресторан, бар)", x: 300, y: 300, w: 200, h: 120, kind: "room" },
-          { id: "shed", label: "Түлээний саравч", x: 640, y: 230, w: 130, h: 60, kind: "small" },
-          { id: "staff", label: "Ажилчдын байр", x: 620, y: 350, w: 160, h: 90, kind: "room", note: "Болд амьдардаг" },
+          { id: "snow", label: "Гадаа, цасан талбай", short: "Цас", x: 10, y: 130, w: 380, h: 40, kind: "outdoor", note: "Цас 23:30-д зогссон. Түүнээс хойш алхсан хүн бүр мөрөө үлдээсэн." },
+          { id: "cab2", label: "2-р байшин", x: 10, y: 20, w: 100, h: 90, kind: "room", note: "Тэмүүлэн хоносон" },
+          { id: "walk1", label: "Дээвэртэй зам", short: "Зам", x: 110, y: 45, w: 40, h: 40, kind: "small", note: "2, 3, 4-р байшинг холбосон, дээрээ дээвэртэй модон зам" },
+          { id: "cab3", label: "3-р байшин", x: 150, y: 20, w: 100, h: 90, kind: "room", accent: true, note: "Ганзориг хоносон. Өглөө 07:10-д энд олдсон." },
+          { id: "walk2", label: "Дээвэртэй зам", short: "Зам", x: 250, y: 45, w: 40, h: 40, kind: "small", note: "2, 3, 4-р байшинг холбосон, дээрээ дээвэртэй модон зам" },
+          { id: "cab4", label: "4-р байшин", x: 290, y: 20, w: 100, h: 90, kind: "room", note: "Анужин хоносон" },
+          { id: "cab5", label: "5-р байшин", x: 10, y: 190, w: 130, h: 80, kind: "room", note: "Номин хоносон" },
+          { id: "cab6", label: "6-р байшин", x: 10, y: 290, w: 130, h: 80, kind: "room", note: "Сарнай хоносон" },
+          { id: "lodge", label: "Гол байр (ресторан, бар)", x: 160, y: 200, w: 120, h: 120, kind: "room" },
+          { id: "shed", label: "Түлээний саравч", short: "Түлээ", x: 295, y: 190, w: 95, h: 60, kind: "small" },
+          { id: "staff", label: "Ажилчдын байр", x: 295, y: 270, w: 95, h: 100, kind: "room", note: "Болд амьдардаг" },
         ],
         markers: [],
       },
@@ -120,9 +120,9 @@ export const MAPS: Record<string, CaseMap> = {
           { id: "living", label: "Зочны өрөө", x: 0, y: 394, w: 220, h: 270, kind: "room" },
           { id: "stairs", label: "Шат", x: 232, y: 462, w: 120, h: 100, kind: "stairs" },
           { id: "kitchen", label: "Гал тогоо", x: 364, y: 462, w: 150, h: 100, kind: "room" },
-          { id: "basement", label: "Подвалын хаалга", x: 526, y: 462, w: 140, h: 100, kind: "small" },
-          { id: "maid", label: "Үйлчлэгчийн өрөө", x: 364, y: 574, w: 150, h: 90, kind: "room" },
-          { id: "guestwc", label: "Зочны бие засах", x: 526, y: 574, w: 140, h: 90, kind: "small" },
+          { id: "basement", label: "Подвалын хаалга", short: "Подвал", x: 526, y: 462, w: 140, h: 100, kind: "small" },
+          { id: "maid", label: "Үйлчлэгчийн өрөө", short: "Үйлчлэгч", x: 364, y: 574, w: 150, h: 90, kind: "room" },
+          { id: "guestwc", label: "Зочны бие засах", short: "Бие засах", x: 526, y: 574, w: 140, h: 90, kind: "small" },
         ],
         markers: [
           { id: "studywin", type: "window", x: 504, y: 106, w: 142, h: 12, label: "Цонх" },

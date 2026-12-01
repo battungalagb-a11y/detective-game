@@ -1,5 +1,6 @@
-// Дахин ашиглагдах энгийн UI хэсгүүд: товч, карт, гарчиг ("Хавтаст хэрэг" загвар)
+// Дахин ашиглагдах энгийн UI хэсгүүд: товч, карт, гарчиг (Liar Night загвар, нэр нь lib/brand.js-ээс)
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 // Хурц булантай, үсэг хоорондын зайтай том үсэгтэй товч
@@ -59,7 +60,7 @@ export function BrandBar({ eyebrow }: { eyebrow?: ReactNode }) {
       <div className="fixed inset-x-0 top-0 z-20 h-0.5 bg-accent" />
       <header className="flex items-center justify-between pt-2">
         <Link href="/" className="font-serif text-lg font-black">
-          Хавтаст <span className="text-accent">хэрэг</span>
+          <BrandLogo />
         </Link>
         {eyebrow && <span className="text-[11px] font-extrabold tracking-[0.22em] text-highlight">{eyebrow}</span>}
       </header>

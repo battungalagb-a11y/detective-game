@@ -23,6 +23,7 @@ export type ClueItem = {
   text: string;
   stageIndex: number;
   stageTitle: string;
+  room?: string; // зураг дээрх өрөө
 };
 
 /* ---------- Хөтөч рүү илгээж болох хэсэгчилсэн харагдацууд ---------- */
@@ -158,7 +159,7 @@ export async function getPublicView(caseId: string, stageIndex: number, night?: 
   const clues: ClueItem[] = c.stages.slice(0, current + 1).flatMap((s, i) => [
     ...nightClues(i),
     ...s.publicClues.map((cl) => ({
-      id: cl.id, kind: "clue" as const, title: cl.title, text: cl.text, stageIndex: i, stageTitle: s.title,
+      id: cl.id, kind: "clue" as const, title: cl.title, text: cl.text, stageIndex: i, stageTitle: s.title, room: cl.room,
     })),
     ...s.npcStatements.filter((st) => showStatement(st.characterId)).map((st, j) => ({
       id: `${s.id}-npc-${st.characterId}-${j}`, kind: "statement" as const,

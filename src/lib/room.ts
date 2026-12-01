@@ -18,12 +18,26 @@ export type Player = {
 };
 
 // Тоглогчдын тэмдэглэгээг зургийн "token" болгоно. Дүрийн нэрээр харуулна (тоглогчийн нэр хаалтанд).
-export function mapTokens(players: Player[], characterNames: Record<string, string>) {
+// meId өгвөл тухайн тоглогчийн өөрийн тэмдэглэгээг "mine" гэж тэмдэглэнэ (өөр өнгөөр харагдана).
+// portraits: дүрийн нэр → хөрөг зураг (catalog.ts portraitsFor). Зурагтай дүр зургаараа харагдана.
+export function mapTokens(
+  players: Player[],
+  characterNames: Record<string, string>,
+  meId?: string,
+  portraits: Record<string, string> = {},
+) {
   return players
     .filter((p) => p.map_room)
     .map((p) => {
       const ch = p.character_id ? characterNames[p.character_id] : null;
-      return { id: p.id, name: ch ? `${ch} (${p.name})` : p.name, short: ch ?? p.name, roomId: p.map_room! };
+      return {
+        id: p.id,
+        name: ch ? `${ch} (${p.name})` : p.name,
+        short: ch ?? p.name,
+        portrait: ch ? portraits[ch] ?? null : null,
+        roomId: p.map_room!,
+        mine: p.id === meId,
+      };
     });
 }
 

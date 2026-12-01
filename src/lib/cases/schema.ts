@@ -23,6 +23,8 @@ export const clueSchema = z.object({
   id,
   title: text,
   text,
+  // Хэргийн газрын зураг дээрх өрөөний id (lib/maps.ts). Өгвөл шат нээгдэхэд сэжүүр тэр өрөөнд гарна.
+  room: id.optional(),
 });
 
 export const npcStatementSchema = z.object({

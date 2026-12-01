@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Тоглоомын үндсэн өнгөнүүд ("Хавтаст хэрэг" загвар) — энд өөрчилбөл бүх хуудсанд нөлөөлнө */
+/* Тоглоомын үндсэн өнгөнүүд (Liar Night загвар) — энд өөрчилбөл бүх хуудсанд нөлөөлнө */
 :root {
   --background: #070707; /* хар */
   --surface: #0e0e0f; /* панел */
@@ -29,12 +29,26 @@
   --radius-2xl: 0px;
 }
 
+/* Нүүр хуудасны "Хэрхэн тоглох ↓" гэх мэт холбоосоор зөөлөн гүйлгэнэ */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Хэргийн газрын зураг: шошго өрөөнийхөө хайрцагнаас хэтрэхгүй.
+   Хайрцаг нарийн бол үсэг жижгэрнэ, бүр жижиг бол товч нэр (maps.ts дахь short) гарна. */
+.map-room { container-type: size; }
+.map-label { display: block; max-width: 100%; font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; overflow: hidden; }
+.map-label-short { display: none; }
+@container (max-width: 84px) { .map-label { font-size: 9px; } }
+@container (max-width: 54px) or (max-height: 24px) {
+  .map-label-full { display: none; }
+  .map-label-short { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; }
+}
+
 /* Гарчгууд Playfair Display */
 h1, h2 { font-family: var(--font-serif); letter-spacing: 0.01em; }
 /* Playfair-ийн доош унжсан тоог (3 нь 2 шиг харагддаг) энгийн тоо болгоно */
 h1, h2, .font-serif, .kh { font-variant-numeric: lining-nums; }
 
-/* "Хавтаст хэрэг" загвар (бөмбөрцөгтэй нүүр хуудас). .kh дотор л үйлчилнэ. */
+/* Liar Night загвар (бөмбөрцөгтэй нүүр хуудас). .kh дотор л үйлчилнэ. */
 .kh {
   --kh-black: #070707;
   --kh-panel: #0e0e0f;

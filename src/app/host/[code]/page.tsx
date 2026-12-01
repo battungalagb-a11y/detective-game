@@ -8,6 +8,7 @@ import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
 import HouseMap from "@/components/HouseMap";
 import { getMap } from "@/lib/maps";
+import { portraitsFor } from "@/lib/catalog";
 import { BrandBar, Button, Card, Eyebrow, LinkButton, Notice } from "@/components/ui";
 import { api, mapTokens, normalizeCode, readStored, storageKeys, votersOf, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
@@ -180,7 +181,12 @@ export default function HostRoomPage() {
               {map.placeTimeLabel && (
                 <p className="mb-3 text-sm text-muted">{map.placeTimeLabel} хэн хаана байснаа утсаараа тэмдэглэнэ.</p>
               )}
-              <HouseMap map={map} tokens={mapTokens(players, names)} />
+              <HouseMap
+                map={map}
+                tokens={mapTokens(players, names, undefined, portraitsFor(publicView.caseId))}
+                clues={publicView.clues}
+                currentStage={publicView.stage.index}
+              />
             </Card>
           )}
 

@@ -1,3 +1,5 @@
+import { sessionNo } from "@/lib/brand";
+
 // Нийтэд харагдах хэргийн жагсаалт (бөмбөрцөг, хэргийн дэлгэрэнгүй цонх, бүх хэргийн жагсаалт).
 // Энд нууц мэдээлэл, алуурчин, хариулт ХЭЗЭЭ Ч бүү бич. Энэ файл хөтөч рүү очдог.
 // gameCaseId нь cases/*.json доторх "id". Тоглоомын JSON бэлэн болоогүй бол null.
@@ -35,12 +37,12 @@ export const CASES: CatalogCase[] = [
     gameCaseId: "terelj",
     playUrl: "https://claude.ai/artifact/VqTWn7w6vLBqnbPe7eWXNc",
     slug: "terelj",
-    no: "ХЭРЭГ №000",
+    no: sessionNo("000"),
     title: "Тэрэлжийн\nшөнө",
     short: "Тэрэлж",
     tagline: "Цас. Мөр. Нэг худал.",
     blurb:
-      "Цасан шөнө амралтын газрын байшинд барилгын компанийн захирал олдов. Цас 23:30-д зогссон тул түүнээс хойших мөр бүр үлджээ. Та нарын нэг нь алуурчин. Анхан шатны мөрдөгчдөд.",
+      "Цасан шөнө амралтын газрын байшинд барилгын компанийн захирал олдов. Цас 23:30-д зогссон тул түүнээс хойших мөр бүр үлджээ. Та нарын нэг нь алуурчин. Анх удаа тоглож буй хүмүүст.",
     players: "4-6",
     time: "45-60 мин",
     price: "Үнэгүй",
@@ -59,7 +61,7 @@ export const CASES: CatalogCase[] = [
     id: "001",
     gameCaseId: "zaisan",
     slug: "zaisan",
-    no: "ХЭРЭГ №001",
+    no: sessionNo("001"),
     title: "Зайсангийн\nсүүлчийн зоог",
     short: "Зайсан",
     tagline: "Найман зочин. Нэг хор. Арван хоёр минутын харанхуй.",
@@ -85,7 +87,7 @@ export const CASES: CatalogCase[] = [
     id: "003",
     gameCaseId: "ulaan-vagon",
     slug: "ulaan-vagon",
-    no: "ХЭРЭГ №003",
+    no: sessionNo("003"),
     title: "Улаан\nвагон",
     short: "Улаан вагон",
     tagline: "Бээжин. Москва. Гурван шөнө.",
@@ -111,7 +113,7 @@ export const CASES: CatalogCase[] = [
   id: "002",
   gameCaseId: "khuvsgul",        // cases/khuvsgul.json файлын id
   slug: "khuvsgul",
-  no: "ХЭРЭГ №002",
+  no: sessionNo("002"),
   title: "Хөвсгөлийн\nбуудал",
   short: "Хөвсгөл",
   tagline: "Нэг товч өгүүлбэр",
@@ -128,15 +130,21 @@ export const CASES: CatalogCase[] = [
 },
 ];
 
+// Тоглоомын хэргийн id-аар дүрийн нэр → хөрөг зураг (зураг дээрх тэмдэглэгээ, "Таны дүр" картанд)
+export function portraitsFor(gameCaseId: string | undefined | null): Record<string, string> {
+  const c = CASES.find((x) => x.gameCaseId === gameCaseId);
+  return Object.fromEntries((c?.cast ?? []).filter((m) => m.img).map((m) => [m.name, m.img!]));
+}
+
 export const COMING_SOON: CatalogCase = {
   id: "soon",
   gameCaseId: null,
   slug: "soon",
   no: "ТУН УДАХГҮЙ",
-  title: "Шинэ\nхэрэг",
+  title: "Шинэ\nүдэш",
   short: "Удахгүй",
-  tagline: "Архивт шинэ хавтас нэмэгдэж байна.",
-  blurb: "Дараагийн хэрэг бэлтгэгдэж байна. Гарахад танд мэдэгдэнэ.",
+  tagline: "Шинэ үдэш бэлтгэгдэж байна.",
+  blurb: "Дараагийн үдэш удахгүй нээгдэнэ. Гарахад танд мэдэгдэнэ.",
   players: "5-8",
   time: "60 мин",
   price: "Удахгүй",
