@@ -18,7 +18,7 @@ function clampStage(c: Case, stageIndex: number) {
 
 export type ClueItem = {
   id: string;
-  kind: "clue" | "statement";
+  kind: "clue" | "statement" | "ghost";
   title: string;
   text: string;
   stageIndex: number;
@@ -35,7 +35,59 @@ export async function listCaseSummaries() {
     minPlayers: c.minPlayers,
     maxPlayers: c.maxPlayers,
     stageCount: c.stages.length,
+    mode: c.nights ? ("nights" as const) : ("classic" as const),
   }));
+}
+
+/* ---------- Шөнийн горим ---------- */
+
+// Өрөөний нийтэд ил төлөв (өгөгдлийн сангаас): хэн алагдсан, хэн түгжигдсэн, сүнс ямар сэжүүр үлдээсэн
+export type NightState = {
+  players: { characterId: string | null; diedRound: number | null; detainedRound: number | null; ghostClue: string | null }[];
+  rounds: { round: number; accusedId: string | null; victimId: string | null; correct: boolean }[];
+};
+
+export async function isNightsCase(caseId: string) {
+  return Boolean(getCase(caseId).nights);
+}
+
+// ЗӨВХӨН сервер дээр: тоглоом эхлүүлэхэд өгөгдлийн сангийн нууц хүснэгт рүү явуулна
+export async function getNightsSetup(caseId: string) {
+  const c = getCase(caseId);
+  if (!c.nights) throw new Error(`Энэ хэрэг шөнийн горимгүй: ${caseId}`);
+  const playable = c.characters.filter((ch) => ch.playable);
+  return {
+    required: playable.filter((ch) => ch.alwaysInPlay).map((ch) => ch.id),
+    optional: playable.filter((ch) => !ch.alwaysInPlay).map((ch) => ch.id),
+    culpritId: c.solution.culpritId,
+    victimOrder: c.nights.victimOrder,
+    stageCount: c.stages.length,
+  };
+}
+
+function ghostOptions(c: Case, characterId: string) {
+  return c.nights?.ghostClues[characterId] ?? c.nights?.defaultGhostClues ?? [];
+}
+
+// Сүнсний сонгож болох сэжүүрүүд (зөвхөн тухайн сүнсэнд)
+export async function getGhostOptions(caseId: string, characterId: string) {
+  return ghostOptions(getCase(caseId), characterId).map(({ id, title, text }) => ({ id, title, text }));
+}
+
+// Санал өгөх боломжтой: амьд, түгжигдээгүй, тоглоомд байгаа дүрүүд
+function nightSuspects(c: Case, night: NightState) {
+  const alive = new Set(
+    night.players.filter((p) => p.characterId && p.diedRound === null && p.detainedRound === null).map((p) => p.characterId),
+  );
+  return c.characters.filter((ch) => alive.has(ch.id)).map(({ id, name }) => ({ id, name }));
+}
+
+// Өдөр бүрийн тойм: хэнийг түгжсэн, шөнө хэн алагдсан
+function nightLog(c: Case, night: NightState, upToStage: number) {
+  const name = (id: string | null) => (id ? c.characters.find((ch) => ch.id === id)?.name ?? id : null);
+  return night.rounds
+    .filter((r) => r.round < upToStage)
+    .map((r) => ({ day: r.round + 1, accused: name(r.accusedId), victim: name(r.victimId) }));
 }
 
 export async function getStageCount(caseId: string) {
@@ -49,18 +101,42 @@ export async function getPlayableCharacters(caseId: string) {
     .map(({ id, name, publicDescription }) => ({ id, name, publicDescription }));
 }
 
-// Санал өгөх боломжит сэжигтнүүд (бүх дүр — тоглогчтой, тоглогчгүй)
-export async function getSuspects(caseId: string) {
-  return getCase(caseId).characters.map(({ id, name }) => ({ id, name }));
+// Санал өгөх боломжит сэжигтнүүд (энгийн горимд бүх дүр, шөнийн горимд амьд, түгжигдээгүй тоглогчид)
+export async function getSuspects(caseId: string, night?: NightState) {
+  const c = getCase(caseId);
+  if (c.nights && night) return nightSuspects(c, night);
+  return c.characters.map(({ id, name }) => ({ id, name }));
 }
 
 // Бүгдэд нээлттэй: оршил, дүрүүд, ОДООГИЙН шат хүртэлх сэжүүр.
 // Тоглогчгүй дүрийн мэдүүлэг нийтийн сэжүүрт автоматаар нэмэгдэнэ.
-export async function getPublicView(caseId: string, stageIndex: number) {
+export async function getPublicView(caseId: string, stageIndex: number, night?: NightState) {
   const c = getCase(caseId);
   const current = clampStage(c, stageIndex);
   const names = new Map(c.characters.map((ch) => [ch.id, ch.name]));
+  const n = c.nights && night ? c.nights : null;
+  // Шөнө алагдсан хүмүүс ба тэдний сүнсний сэжүүр (тухайн өдрийн эхэнд)
+  const nightClues = (i: number): ClueItem[] =>
+    !n || !night
+      ? []
+      : night.players
+          .filter((p) => p.characterId && p.diedRound === i)
+          .flatMap((p) => {
+            const id = p.characterId!;
+            const nm = names.get(id) ?? id;
+            const note = n.victimNotes[id] ?? n.defaultVictimNote;
+            const ghost = p.ghostClue ? ghostOptions(c, id).find((g) => g.id === p.ghostClue) : undefined;
+            return [
+              { id: `victim-${id}`, kind: "clue" as const, title: note.title.replaceAll("{name}", nm),
+                text: note.text.replaceAll("{name}", nm), stageIndex: i, stageTitle: c.stages[i].title },
+              ...(ghost
+                ? [{ id: `ghost-${id}`, kind: "ghost" as const, title: ghost.title, text: ghost.text,
+                     stageIndex: i, stageTitle: c.stages[i].title }]
+                : []),
+            ];
+          });
   const clues: ClueItem[] = c.stages.slice(0, current + 1).flatMap((s, i) => [
+    ...nightClues(i),
     ...s.publicClues.map((cl) => ({
       id: cl.id, kind: "clue" as const, title: cl.title, text: cl.text, stageIndex: i, stageTitle: s.title,
     })),
@@ -77,6 +153,8 @@ export async function getPublicView(caseId: string, stageIndex: number) {
       id, name, playable, publicDescription,
     })),
     clues,
+    mode: c.nights ? ("nights" as const) : ("classic" as const),
+    nightLog: n && night ? nightLog(c, night, current) : [],
   };
 }
 
@@ -103,6 +181,7 @@ export async function getReveal(caseId: string) {
     motive: c.solution.motive,
     method: c.solution.method,
     explanation: c.solution.explanation,
+    endings: c.nights?.endings ?? null,
     characters: c.characters
       .filter((ch) => ch.playable)
       .map((ch) => ({

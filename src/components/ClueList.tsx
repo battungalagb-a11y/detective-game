@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export type Clue = {
   id: string;
-  kind: "clue" | "statement";
+  kind: "clue" | "statement" | "ghost";
   title: string;
   text: string;
   stageIndex: number;
@@ -28,11 +28,11 @@ export function ClueList({ clues, currentStage }: { clues: Clue[]; currentStage:
               {items.map((c) => (
                 <li key={c.id} className="rounded-xl bg-background p-3">
                   <p className="font-semibold">
-                    {c.kind === "statement" ? "🗣 " : "🔎 "}
+                    {c.kind === "statement" ? "🗣 " : c.kind === "ghost" ? "👻 " : "🔎 "}
                     {c.title}
                   </p>
-                  <p className={`mt-1 leading-relaxed ${c.kind === "statement" ? "italic" : ""}`}>
-                    {c.kind === "statement" ? `“${c.text}”` : c.text}
+                  <p className={`mt-1 leading-relaxed ${c.kind === "clue" ? "" : "italic"}`}>
+                    {c.kind === "clue" ? c.text : `“${c.text}”`}
                   </p>
                 </li>
               ))}
@@ -41,6 +41,27 @@ export function ClueList({ clues, currentStage }: { clues: Clue[]; currentStage:
         );
       })}
     </div>
+  );
+}
+
+// Шөнийн горим: өдөр бүрийн дүн (хэнийг түгжсэн, шөнө хэн алагдсан)
+export type NightLogItem = { day: number; accused: string | null; victim: string | null };
+
+export function NightLog({ items }: { items: NightLogItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="space-y-2">
+      {items.map((n) => (
+        <li key={n.day} className="rounded-xl bg-background p-3 text-sm leading-relaxed">
+          <p className="text-xs text-muted">{n.day}-р өдрийн санал хураалт</p>
+          <p className="mt-1">
+            {n.accused ? <>🔒 <b>{n.accused}</b>-г түгжсэн.</> : <>Санал тэнцэж хэнийг ч түгжсэнгүй.</>}{" "}
+            {n.victim ? <>Гэвч шөнө <b className="text-accent">{n.victim}</b> алагдлаа.</> : null}
+            {n.accused && n.victim ? <> Тиймээс {n.accused} цагаатгагдав.</> : null}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

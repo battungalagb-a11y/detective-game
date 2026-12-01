@@ -2,12 +2,12 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ClueList, type Clue } from "@/components/ClueList";
+import { ClueList, NightLog, type Clue, type NightLogItem } from "@/components/ClueList";
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
 import { Button, Card, LinkButton, Notice } from "@/components/ui";
-import { api, normalizeCode, readStored, storageKeys, type RoomStatus } from "@/lib/room";
+import { api, normalizeCode, readStored, storageKeys, votersOf, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type HostData = {
@@ -18,7 +18,11 @@ type HostData = {
   };
   caseTitle: string;
   characters: { id: string; name: string }[];
-  publicView: { intro: string; stage: { index: number; title: string; total: number }; clues: Clue[] } | null;
+  caseMode?: "classic" | "nights";
+  publicView: {
+    intro: string; stage: { index: number; title: string; total: number }; clues: Clue[];
+    mode?: "classic" | "nights"; nightLog?: NightLogItem[];
+  } | null;
 };
 
 const TIMER_PRESETS = [3, 5, 10];
@@ -80,8 +84,11 @@ export default function HostRoomPage() {
   const names = Object.fromEntries(data.characters.map((c) => [c.id, c.name]));
   const enough = players.length >= room.minPlayers;
   const range = room.minPlayers === room.maxPlayers ? `${room.minPlayers}` : `${room.minPlayers}–${room.maxPlayers}`;
-  const voted = players.filter((p) => p.has_voted).length;
+  const nights = data.caseMode === "nights";
+  const voters = nights ? votersOf(players) : players;
+  const voted = voters.filter((p) => p.has_voted).length;
   const isLastStage = publicView ? publicView.stage.index + 1 >= publicView.stage.total : false;
+  const day = publicView ? publicView.stage.index + 1 : 1;
 
   return (
     <div className="flex flex-col gap-5">
@@ -118,9 +125,21 @@ export default function HostRoomPage() {
       {room.status === "playing" && publicView && (
         <>
           <Card className="text-center">
-            <p className="text-sm text-muted">Шат {publicView.stage.index + 1} / {publicView.stage.total}</p>
+            <p className="text-sm text-muted">
+              {nights ? "Өдөр" : "Шат"} {publicView.stage.index + 1} / {publicView.stage.total}
+            </p>
             <h1 className="mt-1 text-2xl font-bold">{publicView.stage.title}</h1>
+            {nights && publicView.stage.index === 0 && (
+              <p className="mt-3 text-left text-sm leading-relaxed text-muted">{publicView.intro}</p>
+            )}
           </Card>
+
+          {nights && publicView.nightLog && publicView.nightLog.length > 0 && (
+            <Card>
+              <h2 className="mb-3 font-semibold">🌙 Шөнийн мэдээ</h2>
+              <NightLog items={publicView.nightLog.slice(-1)} />
+            </Card>
+          )}
 
           <Card className="flex flex-col gap-4">
             <h2 className="font-semibold">Хэлэлцүүлэг</h2>
@@ -159,12 +178,14 @@ export default function HostRoomPage() {
           <Button
             disabled={busy}
             onClick={() =>
-              act("advance", undefined, isLastStage
+              act("advance", undefined, nights
+                ? `${day}-р өдрийн санал хураалтыг эхлүүлэх үү? Олонхын сонгосон хүнийг түгжинэ.`
+                : isLastStage
                 ? "Санал хураалтыг эхлүүлэх үү? Дахин шат руу буцах боломжгүй."
                 : "Дараагийн шат руу шилжих үү? Бүх утсан дээр шинэ сэжүүр гарна.")
             }
           >
-            {isLastStage ? "🗳 Санал хураалт эхлүүлэх" : "Дараагийн шат →"}
+            {nights || isLastStage ? "🗳 Санал хураалт эхлүүлэх" : "Дараагийн шат →"}
           </Button>
         </>
       )}
@@ -174,13 +195,17 @@ export default function HostRoomPage() {
         <>
           <Card className="text-center">
             <p className="text-4xl">🗳</p>
-            <h1 className="mt-2 text-2xl font-bold">Санал хураалт</h1>
-            <p className="mt-1 text-muted">Хүн бүр утсаараа нууцаар санал өгч байна</p>
-            <p className="mt-4 text-5xl font-bold tabular-nums text-accent">{voted} / {players.length}</p>
+            <h1 className="mt-2 text-2xl font-bold">{nights ? `${day}-р өдрийн санал хураалт` : "Санал хураалт"}</h1>
+            <p className="mt-1 text-muted">
+              {nights
+                ? "Хэнийг вагоны даргад хүлээлгэн өгөх вэ? Сүнснүүд санал өгөхгүй."
+                : "Хүн бүр утсаараа нууцаар санал өгч байна"}
+            </p>
+            <p className="mt-4 text-5xl font-bold tabular-nums text-accent">{voted} / {voters.length}</p>
           </Card>
           <Card>
             <ul className="space-y-2">
-              {players.map((p) => (
+              {voters.map((p) => (
                 <li key={p.id} className="flex items-center justify-between rounded-xl bg-background px-4 py-3">
                   <span>{p.name}</span>
                   <span className={p.has_voted ? "text-green-400" : "text-muted"}>

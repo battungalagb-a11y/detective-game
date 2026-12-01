@@ -1,5 +1,6 @@
 import { handle, requirePlayer } from "@/lib/api";
-import { getPrivateView, getPublicView, getSuspects } from "@/lib/cases/server";
+import { getGhostOptions, getPrivateView, getPublicView, getSuspects } from "@/lib/cases/server";
+import { loadNightState } from "@/lib/nights";
 
 type Ctx = { params: Promise<{ code: string }> };
 
@@ -14,19 +15,32 @@ export async function GET(req: Request, { params }: Ctx) {
     };
     if (me.status === "lobby" || !me.characterId) return base;
 
+    const nights = me.mode === "nights";
+    const night = nights ? await loadNightState(me.roomId) : undefined;
     const [publicView, privateView] = await Promise.all([
-      getPublicView(me.caseId, me.stage),
+      getPublicView(me.caseId, me.stage, night),
       getPrivateView(me.caseId, me.characterId, me.stage),
     ]);
+    const isGhost = nights && me.diedRound != null;
     return {
       ...base,
       character: privateView.character,
       notes: privateView.notes,
       publicView,
+      // Шөнийн горим: би сүнс үү, түгжигдсэн үү. Сүнс бол сэжүүр сонгох боломж (зөвхөн надад).
+      fate: nights
+        ? {
+            diedRound: me.diedRound ?? null,
+            detainedRound: me.detainedRound ?? null,
+            ghost: isGhost
+              ? { chosen: me.ghostClue ?? null, options: me.ghostClue ? [] : await getGhostOptions(me.caseId, me.characterId) }
+              : null,
+          }
+        : null,
       vote: {
         hasVoted: me.hasVoted,
         myVote: me.myVote,
-        suspects: me.status === "voting" ? await getSuspects(me.caseId) : [],
+        suspects: me.status === "voting" && !isGhost ? await getSuspects(me.caseId, night) : [],
       },
     };
   });

@@ -7,8 +7,11 @@ type Ctx = { params: Promise<{ code: string }> };
 
 type Results = {
   caseId: string;
+  mode?: "classic" | "nights";
+  outcome?: "caught" | "escaped" | null;
   tally: { suspectId: string; votes: number }[];
-  cast: { name: string; characterId: string | null }[];
+  rounds?: { round: number; accusedId: string | null; correct: boolean; victimId: string | null; votes: number }[];
+  cast: { name: string; characterId: string | null; diedRound?: number | null }[];
 };
 
 // Тайлал: өгөгдлийн сан "finished" гэж батлахаас өмнө ЮУ Ч буцаахгүй
@@ -19,7 +22,10 @@ export async function GET(_req: Request, { params }: Ctx) {
 
     const reveal = await getReveal(results.caseId);
     const names = new Map(reveal.suspects.map((s) => [s.id, s.name]));
+    const name = (id: string | null) => (id ? names.get(id) ?? id : null);
     const totalVotes = results.tally.reduce((n, t) => n + t.votes, 0);
+    const nights = results.mode === "nights";
+    const inPlay = new Set(results.cast.map((p) => p.characterId));
     return {
       title: reveal.title,
       culprit: reveal.culprit,
@@ -28,10 +34,21 @@ export async function GET(_req: Request, { params }: Ctx) {
       explanation: reveal.explanation,
       totalVotes,
       tally: results.tally.map((t) => ({ ...t, name: names.get(t.suspectId) ?? t.suspectId })),
-      characters: reveal.characters.map((ch) => ({
-        ...ch,
-        playedBy: results.cast.find((p) => p.characterId === ch.id)?.name ?? null,
-      })),
+      nights: nights
+        ? {
+            outcome: results.outcome ?? "escaped",
+            ending: results.outcome === "caught" ? reveal.endings?.caught ?? null : reveal.endings?.escaped ?? null,
+            rounds: (results.rounds ?? []).map((r) => ({
+              day: r.round + 1, accused: name(r.accusedId), correct: r.correct, victim: name(r.victimId), votes: r.votes,
+            })),
+          }
+        : null,
+      characters: reveal.characters
+        .filter((ch) => !nights || inPlay.has(ch.id))
+        .map((ch) => {
+          const p = results.cast.find((x) => x.characterId === ch.id);
+          return { ...ch, playedBy: p?.name ?? null, died: p?.diedRound != null };
+        }),
     };
   });
 }

@@ -14,6 +14,8 @@ export const characterSchema = z.object({
   playable: z.boolean(),
   // Бүх хүнд харагдах товч танилцуулга
   publicDescription: text,
+  // Шөнийн горимд: тоглогч цөөн байсан ч энэ дүр заавал тоглогчид оногдоно
+  alwaysInPlay: z.boolean().default(false),
 });
 
 export const clueSchema = z.object({
@@ -45,6 +47,23 @@ export const solutionSchema = z.object({
   explanation: text,
 });
 
+const noteSchema = z.object({ title: text, text });
+
+// Шөнийн горим: өдөр бүр санал хураана, буруу бол шөнө нэг тоглогч алагдана.
+// stages = өдрүүд. Өдөр бүрийн төгсгөлд санал хураалт болно.
+export const nightsSchema = z.object({
+  // Хохирогч болох дарааллаар (тоглоомд байгаа, амьд, түгжигдээгүй эхний хүн алагдана)
+  victimOrder: z.array(id).min(1),
+  // Тухайн дүр алагдахад бүгдэд нээгдэх сэжүүр
+  victimNotes: z.record(id, noteSchema).default({}),
+  // victimNotes-д байхгүй хүн алагдвал ({name} = дүрийн нэр)
+  defaultVictimNote: noteSchema,
+  // Сүнс болсон тоглогч эдгээрээс НЭГИЙГ сонгож бүгдэд үлдээнэ
+  ghostClues: z.record(id, z.array(clueSchema).min(1)).default({}),
+  defaultGhostClues: z.array(clueSchema).min(1),
+  endings: z.object({ caught: text, escaped: text }),
+});
+
 export const caseSchema = z
   .object({
     id,
@@ -56,6 +75,7 @@ export const caseSchema = z
     characters: z.array(characterSchema).min(1),
     stages: z.array(stageSchema).min(1),
     solution: solutionSchema,
+    nights: nightsSchema.optional(),
   })
   .superRefine((c, ctx) => {
     const issue = (message: string, path: (string | number)[]) =>
@@ -93,6 +113,30 @@ export const caseSchema = z
         else if (!ch.playable) issue(`"${key}" бол тоглогчгүй дүр, хувийн мэдээлэл авахгүй`, ["stages", si, "privateInfo", key]);
       }
     });
+
+    if (c.nights) {
+      const n = c.nights;
+      const playableIds = (ids: string[], where: (string | number)[]) =>
+        ids.forEach((cid) => {
+          const ch = byId.get(cid);
+          if (!ch) issue(`"${cid}" дүр олдсонгүй`, where);
+          else if (!ch.playable) issue(`"${cid}" тоглогчийн дүр биш`, where);
+          else if (cid === c.solution.culpritId) issue(`алуурчин "${cid}" энд байж болохгүй`, where);
+        });
+      playableIds(n.victimOrder, ["nights", "victimOrder"]);
+      playableIds(Object.keys(n.victimNotes), ["nights", "victimNotes"]);
+      playableIds(Object.keys(n.ghostClues), ["nights", "ghostClues"]);
+      const culprit = byId.get(c.solution.culpritId);
+      if (culprit && !(culprit.playable && culprit.alwaysInPlay))
+        issue("шөнийн горимд алуурчин тоглогчийн дүр, alwaysInPlay: true байх ёстой", ["solution", "culpritId"]);
+      const always = c.characters.filter((ch) => ch.playable && ch.alwaysInPlay).length;
+      if (always > c.minPlayers)
+        issue(`alwaysInPlay дүр ${always} байна, minPlayers (${c.minPlayers})-оос олон`, ["minPlayers"]);
+      [...Object.values(n.ghostClues).flat(), ...n.defaultGhostClues].forEach((cl) => {
+        if (clueIds.has(cl.id)) issue(`сэжүүрийн id "${cl.id}" давхардсан`, ["nights", "ghostClues"]);
+        clueIds.add(cl.id);
+      });
+    }
   });
 
 export type Case = z.infer<typeof caseSchema>;
