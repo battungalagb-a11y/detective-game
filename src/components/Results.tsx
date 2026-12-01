@@ -101,7 +101,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
         <dl className="space-y-3 leading-relaxed">
           <div><dt className="text-sm text-muted">Сэдэл</dt><dd>{data.motive}</dd></div>
           <div><dt className="text-sm text-muted">Хэрхэн үйлдсэн</dt><dd>{data.method}</dd></div>
-          <div><dt className="text-sm text-muted">Яагаад</dt><dd>{data.explanation}</dd></div>
+          <div><dt className="text-sm text-muted">Яагаад</dt><dd className="whitespace-pre-line">{data.explanation}</dd></div>
         </dl>
       </Card>
 
@@ -118,7 +118,7 @@ export function Results({ code, myVote }: { code: string; myVote?: string | null
               </p>
               <ul className="mt-1 space-y-1">
                 {ch.secrets.map((s, i) => (
-                  <li key={i} className="rounded-lg bg-background p-2 text-sm leading-relaxed">
+                  <li key={i} className="whitespace-pre-line rounded-lg bg-background p-2 text-sm leading-relaxed">
                     <span className="text-xs text-muted">{s.stageTitle}: </span>
                     {s.text}
                   </li>

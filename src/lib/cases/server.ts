@@ -108,10 +108,30 @@ export async function getSuspects(caseId: string, night?: NightState) {
   return c.characters.map(({ id, name }) => ({ id, name }));
 }
 
+// Энгийн горимд тоглоом эхлүүлэх: заавал дүрүүд + нэмэлт дүрүүд (дараалалтай эсвэл санамсаргүй)
+export async function getClassicSetup(caseId: string) {
+  const c = getCase(caseId);
+  const playable = c.characters.filter((ch) => ch.playable);
+  const extra = playable.filter((ch) => !ch.alwaysInPlay).map((ch) => ch.id);
+  return {
+    required: playable.filter((ch) => ch.alwaysInPlay).map((ch) => ch.id),
+    // optionalOrder-д байгаа нь эхэнд (тэр дарааллаар), үлдсэн нь араас нь
+    ordered: c.optionalOrder ? [...c.optionalOrder, ...extra.filter((x) => !c.optionalOrder!.includes(x))] : null,
+    optional: extra,
+  };
+}
+
 // Бүгдэд нээлттэй: оршил, дүрүүд, ОДООГИЙН шат хүртэлх сэжүүр.
 // Тоглогчгүй дүрийн мэдүүлэг нийтийн сэжүүрт автоматаар нэмэгдэнэ.
-export async function getPublicView(caseId: string, stageIndex: number, night?: NightState) {
+// Нэмэлт тоглогчийн дүрийг (жишээ нь 5 тоглогчтой үед Хулан) хэн ч аваагүй бол түүний мэдүүлэг мөн нээгдэнэ.
+// inPlay: энэ өрөөнд тоглогчид оногдсон дүрүүдийн id (шөнийн горимд night-аас авна)
+export async function getPublicView(caseId: string, stageIndex: number, night?: NightState, inPlay?: (string | null)[]) {
   const c = getCase(caseId);
+  const played = inPlay ?? night?.players.map((p) => p.characterId);
+  const playedSet = played ? new Set(played.filter(Boolean)) : null;
+  const playableIds = new Set(c.characters.filter((ch) => ch.playable).map((ch) => ch.id));
+  const showStatement = (characterId: string) =>
+    !playableIds.has(characterId) || (playedSet !== null && !playedSet.has(characterId));
   const current = clampStage(c, stageIndex);
   const names = new Map(c.characters.map((ch) => [ch.id, ch.name]));
   const n = c.nights && night ? c.nights : null;
@@ -140,8 +160,8 @@ export async function getPublicView(caseId: string, stageIndex: number, night?: 
     ...s.publicClues.map((cl) => ({
       id: cl.id, kind: "clue" as const, title: cl.title, text: cl.text, stageIndex: i, stageTitle: s.title,
     })),
-    ...s.npcStatements.map((st, j) => ({
-      id: `${s.id}-npc-${j}`, kind: "statement" as const,
+    ...s.npcStatements.filter((st) => showStatement(st.characterId)).map((st, j) => ({
+      id: `${s.id}-npc-${st.characterId}-${j}`, kind: "statement" as const,
       title: `Мэдүүлэг: ${names.get(st.characterId)}`, text: st.text, stageIndex: i, stageTitle: s.title,
     })),
   ]);

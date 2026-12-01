@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { handle, requireHost } from "@/lib/api";
-import { getNightsSetup, getPlayableCharacters, isNightsCase } from "@/lib/cases/server";
-import { rpc } from "@/lib/supabase/server";
+import { getClassicSetup, getNightsSetup, isNightsCase } from "@/lib/cases/server";
+import { ApiError, getServerSupabase, rpc } from "@/lib/supabase/server";
 
 type Ctx = { params: Promise<{ code: string }> };
 
@@ -33,8 +33,15 @@ export async function POST(req: Request, { params }: Ctx) {
       });
       return { ok: true };
     }
-    const ids = shuffle((await getPlayableCharacters(room.caseId)).map((c) => c.id));
-    await rpc("start_game", { p_code: room.code, p_token: token, p_characters: ids });
+    // Энгийн горим: заавал дүрүүд (алуурчин г.м.) + тоглогчийн тоогоор нэмэлт дүрүүд.
+    // Сонгогдсон дүрүүдийг холиод тоглогчдод онооно (хэн аль дүрийг авахыг хэн ч таахгүй).
+    const s = await getClassicSetup(room.caseId);
+    const { count, error } = await getServerSupabase()
+      .from("players").select("id", { count: "exact", head: true }).eq("room_id", room.roomId);
+    if (error) throw new ApiError("Тоглогчдын тоог уншиж чадсангүй", 500);
+    const extra = s.ordered ?? shuffle([...s.optional]);
+    const chosen = [...s.required, ...extra].slice(0, Math.max(count ?? 0, s.required.length));
+    await rpc("start_game", { p_code: room.code, p_token: token, p_characters: shuffle(chosen) });
     return { ok: true };
   });
 }

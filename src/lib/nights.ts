@@ -2,6 +2,16 @@ import "server-only";
 import type { NightState } from "@/lib/cases/server";
 import { ApiError, getServerSupabase } from "@/lib/supabase/server";
 
+// Энэ өрөөнд тоглогчдод оногдсон дүрүүд (нийтэд ил: players.character_id)
+export async function loadInPlay(roomId: string): Promise<(string | null)[]> {
+  const { data, error } = await getServerSupabase().from("players").select("character_id").eq("room_id", roomId);
+  if (error) {
+    console.error("[loadInPlay]", error);
+    throw new ApiError("Тоглогчдын мэдээллийг уншиж чадсангүй", 500);
+  }
+  return (data ?? []).map((p) => p.character_id);
+}
+
 // Шөнийн горимын нийтэд ил төлвийг өгөгдлийн сангаас уншина (хэн алагдсан, хэн түгжигдсэн, өдрийн дүн).
 // Энд нууц юу ч байхгүй. Хэн алуурчин болохыг өгөгдлийн сангийн хаалттай хүснэгт л мэднэ.
 export async function loadNightState(roomId: string): Promise<NightState> {
