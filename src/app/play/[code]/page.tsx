@@ -5,8 +5,10 @@ import { Badge, ClueList, NightLog, type Clue, type NightLogItem } from "@/compo
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
+import HouseMap from "@/components/HouseMap";
+import { getMap } from "@/lib/maps";
 import { BrandBar, Button, Card, Notice } from "@/components/ui";
-import { api, ApiFailure, normalizeCode, readStored, storageKeys, votersOf, writeStored, type RoomStatus } from "@/lib/room";
+import { api, ApiFailure, mapTokens, normalizeCode, readStored, storageKeys, votersOf, writeStored, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type Me = {
@@ -16,6 +18,7 @@ type Me = {
   character?: { id: string; name: string; publicDescription: string };
   notes?: { stageIndex: number; stageTitle: string; text: string }[];
   publicView?: {
+    caseId?: string;
     intro: string;
     stage: { index: number; title: string; total: number };
     characters: { id: string; name: string }[];
@@ -38,7 +41,7 @@ export default function PlayPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"mine" | "clues">("mine");
+  const [tab, setTab] = useState<"mine" | "clues" | "map">("mine");
   const [choice, setChoice] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const players = usePlayers(me?.room.id ?? null);
@@ -79,6 +82,19 @@ export default function PlayPage() {
       await api(`/api/rooms/${code}/ghost`, { method: "POST", body: { clueId: choice }, headers: { "x-player-token": token } });
       setChoice(null);
       await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setSending(false);
+  };
+
+  // Зураг дээр "би энд байсан" тэмдэглэх (null = арилгах). Бусад утсанд Realtime-аар шууд харагдана.
+  const sendPin = async (room: string | null) => {
+    setSending(true);
+    try {
+      const token = readStored(storageKeys.player(code)) ?? "";
+      await api(`/api/rooms/${code}/pin`, { method: "POST", body: { room }, headers: { "x-player-token": token } });
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -212,6 +228,12 @@ export default function PlayPage() {
 
   // ---------- Шатууд ----------
   const pv = me.publicView;
+  const map = getMap(pv.caseId);
+  const tabs = [
+    ["mine", "🔒 Нууц"],
+    ["clues", `🔎 Сэжүүр (${pv.clues.length})`],
+    ...(map ? [["map", "🗺 Байршил"]] : []),
+  ] as ["mine" | "clues" | "map", string][];
   return (
     <div className="flex flex-col gap-4">
       {header}
@@ -267,14 +289,14 @@ export default function PlayPage() {
       )}
       {error && <Notice>{error}</Notice>}
 
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1" role="tablist">
-        {([["mine", "🔒 Миний нууц"], ["clues", `🔎 Сэжүүр (${pv.clues.length})`]] as const).map(([k, label]) => (
+      <div className={`grid ${map ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-2xl bg-surface p-1`} role="tablist">
+        {tabs.map(([k, label]) => (
           <button
             key={k}
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`h-11 rounded-xl text-sm font-semibold ${tab === k ? "bg-accent text-white" : "text-muted"}`}
+            className={`h-11 rounded-xl text-[13px] font-semibold ${tab === k ? "bg-accent text-white" : "text-muted"}`}
           >
             {label}
           </button>
@@ -299,6 +321,17 @@ export default function PlayPage() {
           ) : (
             <p className="text-muted">Энэ шатанд танд хувийн мэдээлэл алга.</p>
           )}
+        </Card>
+      ) : tab === "map" && map ? (
+        <Card>
+          <h2 className="mb-3 text-xl font-black">{map.title}</h2>
+          <HouseMap
+            map={map}
+            tokens={mapTokens(players, names)}
+            onPin={sendPin}
+            myRoomId={players.find((p) => p.id === me.player.id)?.map_room ?? null}
+            pinBusy={sending}
+          />
         </Card>
       ) : (
         <Card>

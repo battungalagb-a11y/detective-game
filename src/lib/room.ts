@@ -13,7 +13,19 @@ export type Player = {
   // Шөнийн горим (supabase/005-аас хойш)
   died_round?: number | null;
   detained_round?: number | null;
+  // Хэргийн газрын зураг дээр тэмдэглэсэн өрөө (supabase/006-аас хойш)
+  map_room?: string | null;
 };
+
+// Тоглогчдын тэмдэглэгээг зургийн "token" болгоно. Дүрийн нэрээр харуулна (тоглогчийн нэр хаалтанд).
+export function mapTokens(players: Player[], characterNames: Record<string, string>) {
+  return players
+    .filter((p) => p.map_room)
+    .map((p) => {
+      const ch = p.character_id ? characterNames[p.character_id] : null;
+      return { id: p.id, name: ch ? `${ch} (${p.name})` : p.name, short: ch ?? p.name, roomId: p.map_room! };
+    });
+}
 
 // Шөнийн горимд санал өгөх эрхтэй (сүнс биш) тоглогчид
 export const votersOf = (players: Player[]) => players.filter((p) => p.died_round == null);

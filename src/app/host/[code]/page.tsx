@@ -6,8 +6,10 @@ import { ClueList, NightLog, type Clue, type NightLogItem } from "@/components/C
 import { PlayerList } from "@/components/PlayerList";
 import { Results } from "@/components/Results";
 import { Timer } from "@/components/Timer";
+import HouseMap from "@/components/HouseMap";
+import { getMap } from "@/lib/maps";
 import { BrandBar, Button, Card, Eyebrow, LinkButton, Notice } from "@/components/ui";
-import { api, normalizeCode, readStored, storageKeys, votersOf, type RoomStatus } from "@/lib/room";
+import { api, mapTokens, normalizeCode, readStored, storageKeys, votersOf, type RoomStatus } from "@/lib/room";
 import { useOnResume, usePlayers, useRoomChanges } from "@/lib/usePlayers";
 
 type HostData = {
@@ -20,7 +22,7 @@ type HostData = {
   characters: { id: string; name: string }[];
   caseMode?: "classic" | "nights";
   publicView: {
-    intro: string; stage: { index: number; title: string; total: number }; clues: Clue[];
+    caseId?: string; intro: string; stage: { index: number; title: string; total: number }; clues: Clue[];
     mode?: "classic" | "nights"; nightLog?: NightLogItem[];
   } | null;
 };
@@ -89,6 +91,7 @@ export default function HostRoomPage() {
   const voted = voters.filter((p) => p.has_voted).length;
   const isLastStage = publicView ? publicView.stage.index + 1 >= publicView.stage.total : false;
   const day = publicView ? publicView.stage.index + 1 : 1;
+  const map = getMap(publicView?.caseId);
 
   return (
     <div className="flex flex-col gap-5">
@@ -170,6 +173,16 @@ export default function HostRoomPage() {
             <h2 className="mb-3 font-semibold">Нийтийн сэжүүр</h2>
             <ClueList clues={publicView.clues} currentStage={publicView.stage.index} />
           </Card>
+
+          {map && (
+            <Card>
+              <h2 className="mb-3 font-semibold">Хэргийн газар: {map.title}</h2>
+              {map.placeTimeLabel && (
+                <p className="mb-3 text-sm text-muted">{map.placeTimeLabel} хэн хаана байснаа утсаараа тэмдэглэнэ.</p>
+              )}
+              <HouseMap map={map} tokens={mapTokens(players, names)} />
+            </Card>
+          )}
 
           <Card>
             <h2 className="mb-3 font-semibold">Тоглогчид</h2>

@@ -299,7 +299,7 @@ const styles: Record<string, CSSProperties> = {
   h1: { margin: "6px 0 0", fontFamily: "var(--kh-serif)", fontWeight: 900, fontSize: 40, lineHeight: 1 },
   stage: { position: "relative", height: 480, perspective: 1100, touchAction: "none", cursor: "grab" },
   sphere: { position: "absolute", left: "50%", top: "50%", width: 0, height: 0, transformStyle: "preserve-3d" },
-  tile: { position: "absolute", left: -28, top: -39, width: 56, height: 78, padding: 0, borderRadius: 3, overflow: "hidden", border: "1px solid", background: "#141416", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", cursor: "pointer", transition: "transform 0.25s ease, box-shadow 0.25s ease", color: "var(--kh-ivory)" },
+  tile: { position: "absolute", left: -28, top: -39, width: 56, height: 78, padding: 0, borderRadius: 3, overflow: "hidden", borderWidth: 1, borderStyle: "solid", background: "#141416", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", cursor: "pointer", transition: "transform 0.25s ease, box-shadow 0.25s ease", color: "var(--kh-ivory)" },
   tileImg: { width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%", display: "block" },
   tileLabel: { position: "absolute", left: 0, right: 0, bottom: 0, padding: "10px 3px 3px", background: "linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.9))", fontSize: 7, fontWeight: 800, letterSpacing: "0.08em", textAlign: "center" },
   tereljTile: { position: "absolute", inset: 0, background: "#e9e4dc", color: "#070707", borderTop: "4px solid var(--kh-red)", fontFamily: "var(--kh-serif)", fontWeight: 900, fontSize: 15, lineHeight: 0.95, padding: "18px 5px 0", textAlign: "left" },
